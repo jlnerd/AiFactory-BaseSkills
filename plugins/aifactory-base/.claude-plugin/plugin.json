@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "aifactory-base",
+  "version": "0.1.0",
+  "description": "Base skills for an AI software factory: taking work from idea to shipped code with Claude Code agents.",
+  "author": {
+    "name": "John T. Leonard",
+    "url": "https://github.com/jlnerd"
+  },
+  "homepage": "https://github.com/jlnerd/AiFactory-BaseSkills",
+  "repository": "https://github.com/jlnerd/AiFactory-BaseSkills",
+  "license": "Apache-2.0",
+  "keywords": ["ai-factory", "software-factory", "agents", "skills", "automation"]
+}

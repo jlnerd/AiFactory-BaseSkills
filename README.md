@@ -1,1 +1,64 @@
-# CoreSkills
+# AiFactory BaseSkills
+
+Core [Claude Code](https://code.claude.com) skills for running an **AI software factory**, where Claude agents take work from idea to shipped code.
+
+This repository is a Claude Code **plugin marketplace**. It currently publishes one plugin, `aifactory-base`, which will hold the base skills that every factory project shares.
+
+> **Status:** early scaffolding. The marketplace and plugin are in place, but no skills have been added yet.
+
+## Install
+
+In Claude Code (2.1.275 or later), run:
+
+```
+/plugin install aifactory-base --marketplace jlnerd/AiFactory-BaseSkills
+```
+
+On older versions, add the marketplace first and then install the plugin:
+
+```
+/plugin marketplace add jlnerd/AiFactory-BaseSkills
+/plugin install aifactory-base@aifactory-base
+```
+
+Once installed, skills are namespaced by the plugin, for example `/aifactory-base:<skill-name>`. Claude can also invoke them on its own when a task matches a skill's description.
+
+## Repository layout
+
+```
+.
+├── .claude-plugin/
+│   └── marketplace.json          # marketplace catalog: lists the plugins below
+├── plugins/
+│   └── aifactory-base/
+│       ├── .claude-plugin/
+│       │   └── plugin.json       # plugin manifest: name, version, metadata
+│       ├── skills/               # one folder per skill, each with a SKILL.md
+│       └── README.md
+├── .github/workflows/validate.yml  # CI: validates the marketplace and every plugin
+└── LICENSE
+```
+
+## Development
+
+Validate the marketplace and plugin locally with the Claude Code CLI, the same checks CI runs:
+
+```bash
+claude plugin validate --strict .
+claude plugin validate --strict plugins/aifactory-base
+```
+
+### Adding a skill
+
+1. Create `plugins/aifactory-base/skills/<skill-name>/SKILL.md` with YAML frontmatter containing `name` and `description`. The description is what Claude matches requests against, so say *when* to use the skill.
+2. Put any supporting files (scripts, references, templates) in the same skill folder.
+3. Run the validation commands above.
+4. Bump `version` in `plugins/aifactory-base/.claude-plugin/plugin.json` following [semver](https://semver.org).
+
+## Contributing
+
+Issues and pull requests are welcome. Every pull request must pass the **Validate** workflow.
+
+## License
+
+[Apache License 2.0](LICENSE)
