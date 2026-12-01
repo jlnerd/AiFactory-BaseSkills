@@ -12,4 +12,6 @@ Skills are invoked as `/aifactory-base:<skill-name>`, or picked up automatically
 
 ## Skills
 
-No skills yet. They will be listed here as they are added under [`skills/`](skills/).
+| Skill | What it does |
+| --- | --- |
+| [`plan-through-questioning`](skills/plan-through-questioning/SKILL.md) | Interviews you in rounds until a plan, design, or loose idea is fully worked out. Adapted from Matt Pocock's `grill-me`; see [NOTICE.md](NOTICE.md). |

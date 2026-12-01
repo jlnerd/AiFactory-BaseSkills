@@ -4,7 +4,7 @@ Core [Claude Code](https://code.claude.com) skills for running an **AI software 
 
 This repository is a Claude Code **plugin marketplace**. It currently publishes one plugin, `aifactory-base`, which will hold the base skills that every factory project shares.
 
-> **Status:** early scaffolding. The marketplace and plugin are in place, but no skills have been added yet.
+> **Status:** early. The marketplace and plugin are in place, and the first skill, `plan-through-questioning`, has been added.
 
 ## Install
 
@@ -22,6 +22,10 @@ On older versions, add the marketplace first and then install the plugin:
 ```
 
 Once installed, skills are namespaced by the plugin, for example `/aifactory-base:<skill-name>`. Claude can also invoke them on its own when a task matches a skill's description.
+
+## Skills
+
+- `plan-through-questioning`: interviews you in rounds until a plan is fully worked out. Adapted from Matt Pocock's [grill-me](https://github.com/mattpocock/skills) (MIT); see [NOTICE.md](plugins/aifactory-base/NOTICE.md).
 
 ## Repository layout
 
