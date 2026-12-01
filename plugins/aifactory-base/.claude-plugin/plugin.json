@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "aifactory-base",
-  "version": "0.3.1",
+  "version": "0.4.1",
   "description": "Base skills for an AI software factory: taking work from idea to shipped code with Claude Code agents.",
   "author": {
     "name": "John T. Leonard",
