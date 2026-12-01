@@ -8,23 +8,17 @@ description: Plan through relentless questioning. Interviews the user about a pl
 
 Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it. The user may start with only a loose idea; the session exists to produce the plan, so don't wait for a worked-out one.
 
-Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the whole frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round.
+Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the frontier in one round, then wait for the user's answers before the next round.
 
-Format a round like so:
+**Ask with the `AskUserQuestion` tool**, not as a block of questions in chat text. The user answers in the built-in question dialog instead of typing replies to a wall of text.
 
-```
-❓ **Q1** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
-
-➡️ <your recommended answer>
-
----
-
-❓ **Q2** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
-
-➡️ <your recommended answer>
-```
-
-Word each question so "yes" accepts your recommended answer.
+- Each tool call takes 1-4 questions. If the frontier has more than 4, send them as consecutive calls of up to 4 (most important first) and recompute the frontier only after all of them are answered.
+- Give each question a short `header` (12 characters or fewer) and a full question ending in `?`.
+- Give each question 2-4 distinct options. Put your recommended answer **first** and end its label with `(Recommended)`. Use each option's `description` to explain the trade-off. Don't add an "Other" option; the tool provides one for free text.
+- Word each question so choosing the recommended option means "yes".
+- Use `multiSelect: true` only when the choices aren't mutually exclusive. Use an option's `preview` when comparing concrete artifacts (a layout, a code shape, a config).
+- If a decision is truly open-ended and can't be reduced to 2-4 options, ask it as a plain chat question, on its own, and wait.
+- Never dump the questions as markdown in chat when the tool is available.
 
 Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
 
