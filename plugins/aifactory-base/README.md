@@ -15,3 +15,4 @@ Skills are invoked as `/aifactory-base:<skill-name>`, or picked up automatically
 | Skill | What it does |
 | --- | --- |
 | [`plan-through-questioning`](skills/plan-through-questioning/SKILL.md) | Interviews you in rounds until a plan, design, or loose idea is fully worked out. Adapted from Matt Pocock's `grill-me`; see [NOTICE.md](NOTICE.md). |
+| [`big-plan`](skills/big-plan/SKILL.md) | Has an Opus sub-agent write a multi-part SDLC plan for a task: requirements, design, implementation, simplify and performance passes, tests, security, docs, and live QA that loops back until it passes. Manual invocation only; the plan is never committed. |
