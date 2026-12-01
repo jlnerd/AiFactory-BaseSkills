@@ -27,6 +27,7 @@ Once installed, skills are namespaced by the plugin, for example `/aifactory-bas
 
 - `plan-through-questioning`: interviews you in rounds until a plan is fully worked out. Adapted from Matt Pocock's [grill-me](https://github.com/mattpocock/skills) (MIT); see [NOTICE.md](plugins/aifactory-base/NOTICE.md).
 - `big-plan`: an Opus sub-agent writes a full SDLC plan for a task (requirements through live QA, with simplify and performance passes); never committed, posted to the issue if there is one. Run it after `plan-through-questioning` if you want an interview first.
+- `run-multi-phase-issue`: orchestrates one sub-agent per SDLC phase to take a GitHub issue to a merged pull request, with a prefixed progress comment per phase. It merges on green CI and resolved review without asking.
 - `performance-review-and-fix`: profiles code to find bottlenecks, then fixes them in a test-guarded, measured loop to cut CPU/wall time, memory, I/O, and build or bundle cost.
 
 ## Repository layout
