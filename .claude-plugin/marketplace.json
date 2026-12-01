@@ -1,0 +1,19 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "aifactory-base",
+  "owner": {
+    "name": "John T. Leonard",
+    "url": "https://github.com/jlnerd"
+  },
+  "metadata": {
+    "description": "Core Claude Code skills for running an AI software factory."
+  },
+  "plugins": [
+    {
+      "name": "aifactory-base",
+      "source": "./plugins/aifactory-base",
+      "description": "Base skills for an AI software factory: taking work from idea to shipped code with Claude Code agents.",
+      "category": "development"
+    }
+  ]
+}
