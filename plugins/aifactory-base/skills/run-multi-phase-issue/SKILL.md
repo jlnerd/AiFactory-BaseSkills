@@ -1,6 +1,6 @@
 ---
 name: run-multi-phase-issue
-description: Take a GitHub issue from plan to merged pull request by orchestrating one fresh-context sub-agent per SDLC phase (plan, implement, simplify, performance, tests, security, docs, live QA, ship, review, review response, merge, follow-ups). Use when the user says "work on issue 12", "run this issue", or passes an issue number or URL and wants it delivered end to end. Posts a prefixed progress comment per phase and merges automatically once CI is green and review is resolved.
+description: Take a GitHub issue from plan to merged pull request by orchestrating one fresh-context sub-agent per SDLC phase (plan, implement, simplify, performance, tests, security, docs, live QA, ship, review, review response, integrate learnings, merge, follow-ups). Use when the user says "work on issue 12", "run this issue", or passes an issue number or URL and wants it delivered end to end. Posts a prefixed progress comment per phase and merges automatically once CI is green and review is resolved.
 argument-hint: "<issue number | issue URL> [owner/repo]"
 ---
 
@@ -57,6 +57,8 @@ After each phase: run the project's build and tests, push the branch, and post t
 2. **Review** (opus): a separate sub-agent that never saw the implementation reads the diff and posts one pull request review with inline comments via `gh api repos/{o}/{r}/pulls/{pr}/reviews`. Each finding says what is wrong, the failing scenario, and a severity.
 3. **Review response** (session model): a separate sub-agent addresses every comment: fix it (a commit on the branch) or reply with a reason it should stand, using `.../pulls/{pr}/comments/{id}/replies`. A fix that changes behavior goes back through the affected earlier phases.
 
+4. **Integrate learnings** (session model): a sub-agent follows steps 1 to 5 of the `integrate-learnings` skill for this run: user corrections, review comments and CI failures from this pull request, and anything non-obvious discovered. It edits `CLAUDE.md` and `.claude/rules/` (or `docs/`), compacts if the repo is over budget, and commits on the branch; the orchestrator pushes. Starting this skill is the user's yes for these edits. A sub-agent cannot ask questions, so it must not resolve a conflict with an existing rule: it reports each conflict, you ask the user with `AskUserQuestion`, and the item waits for the answer. If nothing durable was learned, the phase says so and commits nothing. The commit must touch instruction files and docs only. Wait for CI again after it.
+
 ## 4. Loops and stops
 
 You own every loop: QA failure back to Implement, review fixes back through Implement and whichever later phases they affect. Count iterations per check. **Stop and ask the user** when the same check fails three times in a row (or at the limit the plan names), when a sub-agent reports a blocker it cannot resolve, when the issue needs data or access you don't have, or when a requirement is ambiguous. Post a comment saying what failed and what you need, tell the user in the conversation, and wait.
@@ -66,5 +68,5 @@ You own every loop: QA failure back to Implement, review fixes back through Impl
 1. Wait for CI on the pull request's head commit (`.../commits/{sha}/check-runs`; poll with sleeps of a few minutes, not tight loops). If the repo has no checks, say so in the comment.
 2. **Never merge on a red or cancelled required check, and never skip, loosen, or delete a test to get green.** Rerun cancelled jobs once; if it persists, stop and ask.
 3. When CI is green and every review comment is resolved, squash-merge: `gh api -X PUT repos/{o}/{r}/pulls/{pr}/merge -f merge_method=squash`.
-4. **Follow-ups** (session model): file each deferred item, known gap, or idea as its own issue, in the repo it belongs to, linking the merged pull request and ending with the agent footer (this follows the repo's follow-up rule if it has one).
+4. **Follow-ups** (session model): first, file the cross-repo learnings from step 6 of `integrate-learnings`, if any. Then file each deferred item, known gap, or idea as its own issue, in the repo it belongs to, linking the merged pull request and ending with the agent footer (this follows the repo's follow-up rule if it has one).
 5. Post the closing comment on the issue: what changed, how it was verified, the PR link, and the follow-up issues filed. Then tell the user the same in the conversation.
