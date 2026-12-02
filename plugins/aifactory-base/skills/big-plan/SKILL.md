@@ -1,7 +1,6 @@
 ---
 name: big-plan
 description: Produce a large, multi-part software development plan for a task by dispatching an Opus sub-agent. The plan covers requirements, architecture, implementation, a simplify pass, a performance review and fix, test strategy, security, documentation, live QA/verification that loops back to implementation until it passes, and risks. Takes free text, a GitHub issue, a file, or the decisions from the current conversation (for example after plan-through-questioning). Does not interview the user and never commits the plan.
-disable-model-invocation: true
 argument-hint: "[task description | issue number or URL | file path]"
 ---
 
