@@ -8,6 +8,15 @@ MIT License. Changes: renamed, the two skills merged into one, the description
 rewritten for implicit triggering, and a note added on questions that need a
 prototype instead of a conversation.
 
+The `wayfinder` skill is adapted from the `wayfinder` skill in
+[mattpocock/skills](https://github.com/mattpocock/skills), under the same MIT License
+(below). Changes: GitHub-only via `gh api`; ticket titles in the form
+`[wayfinder:{type}:{map}:P{n}]`; grilling renamed to questioning and run with
+`plan-through-questioning`; `implement` and `qa` ticket types added so the map executes
+(implement via `run-multi-phase-issue`, follow-ups via `run-single-phase-issue`, a
+whole-map QA loop); a human go gate before execution; and the tracker abstraction,
+`domain-modeling` and local-markdown fallback removed.
+
 ```
 MIT License
 

@@ -4,7 +4,7 @@ Core [Claude Code](https://code.claude.com) skills for running an **AI software 
 
 This repository is a Claude Code **plugin marketplace**. It currently publishes one plugin, `aifactory-base`, which will hold the base skills that every factory project shares.
 
-> **Status:** early. The marketplace and plugin are in place, and the first skills, `plan-through-questioning`, `big-plan`, `run-multi-phase-issue`, `run-single-phase-issue`, `performance-review-and-fix` and `integrate-learnings`, have been added.
+> **Status:** early. The marketplace and plugin are in place, and the first skills, `plan-through-questioning`, `big-plan`, `run-multi-phase-issue`, `run-single-phase-issue`, `performance-review-and-fix`, `integrate-learnings` and `wayfinder`, have been added.
 
 ## Install
 
@@ -31,6 +31,7 @@ Once installed, skills are namespaced by the plugin, for example `/aifactory-bas
 - `run-single-phase-issue`: takes a small, well-scoped GitHub issue to a merged pull request in one pass, with one agent plus an Opus Plan sub-agent for the plan and a simplify pass. It merges on green CI and resolved review without asking; for big issues use `run-multi-phase-issue`.
 - `performance-review-and-fix`: profiles code to find bottlenecks, then fixes them in a test-guarded, measured loop to cut CPU/wall time, memory, I/O, and build or bundle cost.
 - `integrate-learnings`: folds session learnings into `CLAUDE.md` and `.claude/rules/`, then compacts the instruction corpus under a token budget (default 20K) by moving detail into docs behind pointers. Use after a merged PR or a corrected session.
+- `wayfinder`: charts an effort too big for one session as a prioritized map of `[wayfinder:{type}:{map}:P{n}]` tickets on GitHub, resolves decision tickets by questioning, runs implement tickets through `run-multi-phase-issue` (follow-ups through `run-single-phase-issue`), then loops whole-map QA until it passes. Manual-invoke only; adapted from Matt Pocock's [wayfinder](https://github.com/mattpocock/skills) (MIT); see [NOTICE.md](plugins/aifactory-base/NOTICE.md).
 
 ## Repository layout
 
