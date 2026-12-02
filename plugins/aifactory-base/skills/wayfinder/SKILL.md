@@ -1,6 +1,6 @@
 ---
 name: wayfinder
-description: Take an effort too big for one agent session from a loose idea to a verified result, as a shared map of prioritized tickets on GitHub. Charts a destination, resolves decision tickets (questioning, research, prototype, task), then runs implement tickets through run-multi-phase-issue, processes their follow-ups through run-single-phase-issue, and loops whole-map QA until it passes. Use only when the user asks for wayfinder, a map, or "wayfinding" an effort. Merges to the default branch without asking after the user's one go.
+description: Take an effort too big for one agent session from a loose idea to a verified result, as a shared map of prioritized tickets on GitHub. Charts a destination, resolves decision tickets (questioning, research, prototype, task), then runs implement tickets through run-multi-phase-issue, processes their follow-ups through run-single-phase-issue, and loops whole-map QA until it passes. Every ticket is delegated: sub-agents for decisions and QA (questions relayed to the user), a separate top-level session per implement ticket. Use only when the user asks for wayfinder, a map, or "wayfinding" an effort. Merges to the default branch without asking after the user's one go.
 argument-hint: "[loose idea | map issue number or URL] [owner/repo]"
 disable-model-invocation: true
 ---
@@ -12,7 +12,7 @@ A loose idea has arrived, too big for one session, and wrapped in fog: the way t
 
 Unlike upstream, this map **executes**: after charting and one explicit human **go**, it implements, follows up, and runs QA until the whole map passes. Because that merges to the default branch without asking, never start it on an effort you would not want shipped unattended.
 
-You are the **orchestrator**. The issue tracker is the durable state: a fresh session given the map number resumes where the last one stopped. Commands (GitHub REST only; `gh pr` and `gh issue` may be refused) are in [references/github-operations.md](references/github-operations.md).
+You are the **orchestrator**, and you never work a ticket yourself: **every ticket is delegated** to a fresh context (see "Delegation"). You claim, dispatch, relay questions, record results and keep the map. The issue tracker is the durable state: a fresh session given the map number resumes where the last one stopped. Commands (GitHub REST only; `gh pr` and `gh issue` may be refused) are in [references/github-operations.md](references/github-operations.md).
 
 ## Ticket titles and types
 
@@ -29,12 +29,12 @@ For example `[wayfinder:questioning:42:P1] Decide the auth model`. The map's own
 | Type | Mode | What it is | Resolved by |
 | --- | --- | --- | --- |
 | `map` | n/a | The index issue: Destination, Notes, Decisions so far, Not yet specified, Out of scope. | Closed when `qa` passes. |
-| `questioning` | HITL | A decision settled by conversation. The default decision ticket. | `plan-through-questioning` inline, asking with `AskUserQuestion`. |
-| `prototype` | HITL | "How should it look or behave", which talk can't settle. A cheap rough artifact to react to. | Build it, link it from the ticket, then settle it with the user via `AskUserQuestion`. The choice among variants is the user's, never yours. |
-| `research` | AFK | A fact outside the working directory that a decision waits on. | A fresh-context sub-agent that reads docs, APIs and local resources and posts findings. No code. |
-| `task` | Either | Manual work that must happen before a decision can be made (provisioning access, moving data so its shape can be seen). Earns its place by unblocking a decision, never by delivering the destination. | You alone where you can; otherwise a precise checklist for the user. |
-| `implement` | AFK | A slice of the build. Its body names its runner: `Runner: run-multi-phase-issue` (planned work) or `Runner: run-single-phase-issue` (follow-ups, small QA fixes). | The named skill, through to a merged pull request. |
-| `qa` | AFK | Whole-map verification, run once after everything else is closed. | A fresh-context sub-agent that drives the real system. See "QA loop". |
+| `questioning` | HITL | A decision settled by conversation. The default decision ticket. | A relayed sub-agent running `plan-through-questioning`; you put its rounds to the user with `AskUserQuestion`. |
+| `prototype` | HITL | "How should it look or behave", which talk can't settle. A cheap rough artifact to react to. | A relayed sub-agent builds it and links it from the ticket; the user settles it through relayed `AskUserQuestion` rounds. The choice among variants is the user's, never an agent's. |
+| `research` | AFK | A fact outside the working directory that a decision waits on. | A sub-agent that reads docs, APIs and local resources and returns findings. No code. |
+| `task` | Either | Manual work that must happen before a decision can be made (provisioning access, moving data so its shape can be seen). Earns its place by unblocking a decision, never by delivering the destination. | A sub-agent where an agent can do it; otherwise a precise checklist relayed to the user. |
+| `implement` | AFK | A slice of the build. Its body names its runner: `Runner: run-multi-phase-issue` (planned work) or `Runner: run-single-phase-issue` (follow-ups, small QA fixes). | A **separate top-level session** that runs the named skill through to a merged pull request. |
+| `qa` | AFK | Whole-map verification, run once after everything else is closed. | A sub-agent that drives the real system. See "QA loop". |
 
 HITL tickets only resolve through a live exchange: never answer your own questions or pick the winning prototype for the user. Refer to tickets by their **title** in narration and in the map's Decisions so far, never by a bare number; the link wraps the title.
 
@@ -65,6 +65,16 @@ Open tickets aren't listed: they are the map's open child issues (GitHub sub-iss
 
 A ticket is **claimed** by assigning it to the user driving the map (fall back to a `**[wayfinder] Claimed**` comment if assignment is refused), before any work, so concurrent sessions skip it.
 
+## Delegation
+
+Each ticket runs in a fresh context that sees none of this conversation, so every prompt is self-contained. It gives the ticket (title, body, relevant comments and links), the map's Destination and Notes, the repo and its rules, the comment header to use, and the rails: no secrets or confidential material in comments, never skip, loosen or delete a test, and reply with a short summary only. Sub-agents can't spawn sub-agents, and they can't ask the user questions. That decides the three patterns:
+
+- **Plain sub-agent** (`research`, AFK `task`, `qa`): dispatch it with the Agent tool, read its summary, and record the result.
+- **Relayed sub-agent** (`questioning`, `prototype`, HITL `task`): the sub-agent owns the ticket. It holds the design tree, finds facts itself, and ends each turn by returning the next round of questions in `AskUserQuestion` shape (1-4 questions, 2-4 options each, the recommended option first). You put that round to the user with `AskUserQuestion`, unchanged, and send the answers back with `SendMessage` to the same agent id, so its context carries over. Repeat until it returns a final decision summary. Then confirm the summary with the user and record it. Never answer a round yourself. If the agent can no longer be resumed, start a new one with the ticket's comments so far and carry on.
+- **Top-level session** (`implement`): `run-multi-phase-issue` and `run-single-phase-issue` dispatch their own sub-agents, so a sub-agent can't run them. Start a new session with `mcp__claude-code-remote__create_session`: the repo as `source_url`, `outcome_branch` set to `wayfinder-{map}-{n}`, a title that names the ticket, and no `permission_mode`, so it inherits this session's. Its prompt says: run the `aifactory-base` plugin's `<runner>` skill on issue `{o}/{r}#{n}`, as part of wayfinder map #{map}. If the skill isn't installed, read `plugins/aifactory-base/skills/<runner>/SKILL.md` from `jlnerd/AiFactory-BaseSkills` and follow it. Don't wait in a tight loop: check `get_session` (`status_bucket`) and the ticket's issue thread every few minutes, or schedule the check with `send_later`. The ticket is done when its pull request has merged and the runner's `Done` comment is posted. If the session's `status_bucket` is `blocked` or `failed`, post `**[wayfinder] Blocked**` on the ticket. Tell the user which session needs them, with its link, and wait. Where `create_session` isn't available, start the same prompt as a headless `claude -p` process in the background, if this machine has the CLI. Otherwise stop and tell the user that implement tickets can't be delegated here.
+
+Charting itself (naming the destination and the first breadth-first round) is setup rather than a ticket, so it stays in this session.
+
 ## Chart the map
 
 Invoked with a loose idea. All questions to the user go through `AskUserQuestion` (see `plan-through-questioning` for the rules: rounds, 2-4 options, recommended first).
@@ -83,14 +93,14 @@ Invoked with a map (number or URL). If a map exists, skip charting. Then repeat 
 
 1. **Load the map** (low resolution; fetch ticket bodies only as needed) and confirm `wayfinder:go` before any `implement` or `qa`.
 2. **Take the first frontier ticket** (priority, then number). Claim it. Run strictly **one at a time**; the exception is `research`, which fans out in parallel.
-3. **Resolve it by type**:
-   - `questioning`: run `plan-through-questioning` inline on that ticket's question, then record the decision. `prototype`/`task`: as in the table.
-   - `research`: a fresh-context sub-agent, started with a self-contained prompt (the question, the map's Destination, where to look), that returns findings only.
-   - `implement`: invoke the skill the body names, with the ticket's issue number and repo, **from this session**. Both skills orchestrate their own sub-agents, and sub-agents can't spawn sub-agents, so don't wrap them in one. They plan, implement, open the PR, and merge on green CI and resolved review. Then **adopt follow-ups** (below).
-   - `qa`: see "QA loop".
+3. **Delegate it by type** (see "Delegation"):
+   - `questioning`, `prototype`, HITL `task`: a relayed sub-agent; you relay its rounds to the user.
+   - `research`, AFK `task`: a plain sub-agent.
+   - `implement`: a top-level session running the runner the body names; wait for its merged pull request, then **adopt follow-ups** (below).
+   - `qa`: a plain sub-agent; see "QA loop".
 4. **Record the resolution**: a resolution comment (prefixed, short, links not logs), close the ticket (implement tickets close via their pull request; verify), and append one line to the map's **Decisions so far**.
 5. **Clear fog**: graduate whatever the answer made specifiable into new tickets (create, then wire; remove it from Not yet specified so it lives in one place). Rule out of scope what turned out to be beyond the destination. Update or close tickets the decision invalidated. Add every new ticket as a blocker of `qa`.
-6. **Never** write code yourself, and don't act on a decision outside a ticket. Decision tickets decide; `implement` tickets build.
+6. **Never** work a ticket yourself (no code, no research, no answering questions), and don't act on a decision outside a ticket. Decision tickets decide; `implement` tickets build.
 
 When only the `qa` ticket remains open, first make sure **Not yet specified** is empty: graduate it, rule it out of scope, or settle it with a `questioning` ticket. Then run `qa`.
 
@@ -101,7 +111,7 @@ Post each comment with the header `**[wayfinder] <Stage>** · model: <your model
 `run-multi-phase-issue` and `run-single-phase-issue` file each deferred item as an ordinary repo issue when they merge. After an `implement` ticket closes, find the issues filed in this repo since you claimed it that cite its merged pull request (not already prefixed, not pull requests). The cross-repo `[learnings]` issues in other repos are not adopted. For each in-scope follow-up:
 
 1. Retitle it `[wayfinder:implement:{map}:P{n}] ...` with priority one lower than its parent ticket's (P3 stays P3), add the `wayfinder:implement` label, and add it as a child of the map and a blocker of `qa`.
-2. Put `Runner: run-single-phase-issue` in the body, and process it in the loop like any other `implement` ticket. If the single-phase fit check rejects it, change the body to `Runner: run-multi-phase-issue`, note it on the ticket, and run that instead.
+2. Put `Runner: run-single-phase-issue` in the body, and process it in the loop like any other `implement` ticket. If its session reports that the single-phase fit check rejected it (a `Blocked` comment recommending `run-multi-phase-issue`), change the body to `Runner: run-multi-phase-issue`, note it on the ticket, and start a new session with that runner.
 
 A follow-up that sits beyond the destination stays an open plain issue and gets one line in **Out of scope**. Follow-ups of follow-ups are adopted the same way. Follow-ups get no per-ticket QA: the whole-map `qa` covers them.
 
@@ -121,6 +131,6 @@ On the result, post a `QA round N` comment. If **everything passes**, close the 
 
 ## Stops
 
-Stop and ask the user when a sub-agent or skill reports a blocker it can't resolve, when a ticket needs data or access you don't have, when a requirement is ambiguous, when the same check fails three times in a row anywhere, or at the stall guard. Post a comment saying what failed and what you need, tell the user in the conversation, and wait. Resuming is just re-invoking with the map number: the resume check reads the tracker, so a long run can safely be cleared or compacted between tickets.
+Stop and ask the user when a sub-agent or skill reports a blocker it can't resolve, when a ticket needs data or access you don't have, when a requirement is ambiguous, when the same check fails three times in a row anywhere, or at the stall guard. Post a comment saying what failed and what you need, tell the user in the conversation, and wait. Resuming is just re-invoking with the map number: the state lives on the tracker, so a long run can safely be cleared or compacted between tickets. On resume, a claimed `implement` ticket whose session is still running is waited on, not restarted: find its session with `list_sessions` by its title.
 
 Never skip, loosen or delete a test to get a ticket green, and never merge on a red or cancelled required check.
