@@ -14,7 +14,7 @@ The `wayfinder` skill is adapted from the `wayfinder` skill in
 `[wayfinder:{type}:{map}:P{n}]`; grilling renamed to questioning and run with
 `plan-through-questioning`; `implement` and `qa` ticket types added so the map executes
 (implement via `run-multi-phase-issue`, follow-ups via `run-single-phase-issue`, a
-whole-map QA loop); a human go gate before execution; and the tracker abstraction,
+whole-map QA loop); a human go gate before execution; every ticket delegated to a sub-agent or a separate session; and the tracker abstraction,
 `domain-modeling` and local-markdown fallback removed.
 
 ```
