@@ -1,6 +1,6 @@
 ---
 name: wayfinder
-description: Take an effort too big for one agent session from a loose idea to a verified result, as a shared map of prioritized tickets on GitHub. Charts a destination, resolves decision tickets (questioning, research, prototype, task), then runs implement tickets through run-multi-phase-issue, processes their follow-ups through run-single-phase-issue, and loops whole-map QA until it passes. Use only when the user asks for wayfinder, a map, or "wayfinding" an effort. Merges to the default branch without asking after the user's one go.
+description: Take an effort too big for one agent session from a loose idea to a verified result, as a shared map of prioritized tickets on GitHub. Charts a destination, resolves decision tickets (questioning, research, prototype, task), then runs implement tickets through run-multi-phase-issue, processes their follow-ups through run-single-phase-issue, and loops whole-map QA until it passes. Use only when the user asks for wayfinder, a map, or "wayfinding" an effort. Merges to the default branch without asking once the user gives one go at the hand-off from decisions to implementation.
 argument-hint: "[loose idea | map issue number or URL] [owner/repo]"
 disable-model-invocation: true
 ---
@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 A loose idea has arrived, too big for one session, and wrapped in fog: the way to the **destination** isn't visible yet. This skill charts the way as a **map** (one GitHub issue) with **tickets** as its child issues, then works the tickets in priority order until the destination is reached and verified.
 
-Unlike upstream, this map **executes**: after charting and one explicit human **go**, it implements, follows up, and runs QA until the whole map passes. Because that merges to the default branch without asking, never start it on an effort you would not want shipped unattended.
+Unlike upstream, this map **executes**: once the decisions are settled and one explicit human **go** is given at the hand-off to implementation, it implements, follows up, and runs QA until the whole map passes. Because that merges to the default branch without asking, never start it on an effort you would not want shipped unattended.
 
 You are the **orchestrator**. The issue tracker is the durable state: a fresh session given the map number resumes where the last one stopped. Commands (GitHub REST only; `gh pr` and `gh issue` may be refused) are in [references/github-operations.md](references/github-operations.md).
 
@@ -75,13 +75,15 @@ Invoked with a loose idea. All questions to the user go through `AskUserQuestion
 4. **Create the tickets you can specify now** as child issues, with type, priority and (for `implement`) its runner. Then wire blocking edges in a **second pass**, with real issue numbers: a placeholder `#<n>` auto-links to an unrelated issue.
 5. **Create the one `qa` ticket (round 1)**, blocked by every other ticket. Whenever any ticket is later added, add it as a blocker of the open `qa` ticket too, so `qa` is always last.
 6. **Fire the `research` tickets** now, in parallel, each in a fresh-context sub-agent. They capture findings in the ticket's resolution comment; no code, no branches.
-7. **Ask for the go.** Show the destination, the ticket list with priorities, and the fog, and ask with `AskUserQuestion` whether to start executing. On yes, add the `wayfinder:go` label to the map and post a `**[wayfinder] Go**` comment (who approved, in this session, and the ticket list). **No `implement` or `qa` ticket runs without `wayfinder:go`.** If a later resolution changes the Destination, remove the label and ask again. Without a go, only decision tickets run.
+7. **Report the map; don't ask for the go yet.** Show the destination, the ticket list with priorities, and the fog. Charting only creates the map, so there is nothing to approve yet: decision tickets (`questioning`, `research`, `prototype`, `task`) run without a go, and the `implement` tickets they produce don't exist until the decisions are made. The go is asked at the **hand-off to implementation** (see "Hand-off gate"). Don't add the `wayfinder:go` label while charting.
+
+If charting does create `implement` tickets that are already unblocked (the build is specifiable now), take the hand-off gate immediately after step 6.
 
 ## Run the loop
 
 Invoked with a map (number or URL). If a map exists, skip charting. Then repeat until the map closes:
 
-1. **Load the map** (low resolution; fetch ticket bodies only as needed) and confirm `wayfinder:go` before any `implement` or `qa`.
+1. **Load the map** (low resolution; fetch ticket bodies only as needed). Before the first `implement` or `qa` ticket runs, take the hand-off gate below.
 2. **Take the first frontier ticket** (priority, then number). Claim it. Run strictly **one at a time**; the exception is `research`, which fans out in parallel.
 3. **Resolve it by type**:
    - `questioning`: run `plan-through-questioning` inline on that ticket's question, then record the decision. `prototype`/`task`: as in the table.
@@ -95,6 +97,14 @@ Invoked with a map (number or URL). If a map exists, skip charting. Then repeat 
 When only the `qa` ticket remains open, first make sure **Not yet specified** is empty: graduate it, rule it out of scope, or settle it with a `questioning` ticket. Then run `qa`.
 
 Post each comment with the header `**[wayfinder] <Stage>** · model: <your model id>` and the footer `_Generated by Claude Code_`. Never put secrets, personal contact details, unpublished drafts or confidential employer information in a comment: they are public.
+
+### Hand-off gate
+
+The go belongs to the moment decisions turn into building. When the frontier's first ticket is an `implement` or `qa` ticket and the map lacks `wayfinder:go`:
+
+1. Show the user the destination and every open `implement` ticket (title, priority, runner, scope in one line), including follow-ups already adopted, and what each decision so far changed. Say plainly that after the go, `implement` tickets merge to the default branch without asking once CI is green and review is resolved.
+2. Ask with `AskUserQuestion` whether to start executing. On yes, add the `wayfinder:go` label and post a `**[wayfinder] Go**` comment (who approved, in this session, and the ticket list shown). **No `implement` or `qa` ticket runs without `wayfinder:go`.** On no, keep resolving decision tickets or stop; never run an `implement` ticket.
+3. If a later resolution changes the Destination or adds implement tickets that change the shape of the work, remove the label and take the gate again. An approved ticket list is the go; tickets adopted later (follow-ups of approved tickets, QA failures) don't need a new go.
 
 ### Adopt follow-ups
 

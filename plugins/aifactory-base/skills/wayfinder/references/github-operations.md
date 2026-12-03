@@ -53,6 +53,8 @@ If the assignee call is refused, post `**[wayfinder] Claimed**` instead. Read th
 
 ## Go gate
 
+Add the label only at the hand-off to implementation (see SKILL.md, "Hand-off gate"), never while charting.
+
 ```bash
 gh api -X POST repos/{o}/{r}/issues/{map}/labels -f 'labels[]=wayfinder:go'
 gh api -X DELETE repos/{o}/{r}/issues/{map}/labels/wayfinder:go    # destination redrawn
