@@ -1,7 +1,8 @@
 name: Validate
 
 on:
-  pull_request:
+  # Disabled to cut CI cost: runs on main only (re-enable by uncommenting).
+  # pull_request:
   push:
     branches: [main]
   workflow_dispatch:
