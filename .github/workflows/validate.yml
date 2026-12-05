@@ -3,8 +3,9 @@ name: Validate
 on:
   # Disabled to cut CI cost: runs on main only (re-enable by uncommenting).
   # pull_request:
-  push:
-    branches: [main]
+  # Manual only to cut CI cost: the weekly ci-health routine dispatches this (see Portfolio .claude/skills/ci-health).
+  # push:
+  #  branches: [main]
   workflow_dispatch:
 
 permissions:
