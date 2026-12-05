@@ -1,5 +1,9 @@
 # AiFactory BaseSkills
 
+<iframe src="https://github.com/sponsors/jlnerd/button" title="Sponsor jlnerd" height="32" width="114" style="border: 0; border-radius: 6px;"></iframe>
+
+Find this useful? [Sponsor my work](https://github.com/sponsors/jlnerd) to support continued development.
+
 Core [Claude Code](https://code.claude.com) skills for running an **AI software factory**, where Claude agents take work from idea to shipped code.
 
 This repository is a Claude Code **plugin marketplace**. It currently publishes one plugin, `aifactory-base`, which will hold the base skills that every factory project shares.
