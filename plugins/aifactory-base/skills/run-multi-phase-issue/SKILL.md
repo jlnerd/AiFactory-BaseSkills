@@ -45,7 +45,7 @@ Run these in order, one sub-agent each, on the one branch. Skip any phase whose 
 | Simplify | 4 | session | Uses the `simplify` skill; behavior must not change. |
 | Performance | 5 | session | Uses `performance-review-and-fix`. |
 | Tests | 6 | session | Fills gaps against the plan's requirement map. |
-| Security | 7 | opus | Read-mostly review plus the plan's concrete checks. |
+| Security | 7 | session | Read-mostly review plus the plan's concrete checks. |
 | Docs | 8 | session | READMEs, changelogs, comments. |
 | QA | 9 | session | Runs the real system live, one check per requirement. |
 

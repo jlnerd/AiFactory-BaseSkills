@@ -7,7 +7,7 @@ Every sub-agent prompt is self-contained and begins with: "You are starting from
 3. The phase brief below and the exact comment header to post (`**[run-multi-phase-issue] Phase N/M: <Phase>** · model: <your model id> · iteration K`).
 4. The rails: no secrets or confidential material in comments; never skip, loosen, or delete a test; touch only this branch; don't merge or open pull requests unless the phase says so; reply with a short summary (done, files changed, anything blocking) and nothing more.
 
-Use `model: "opus"` for Security and Review. Omit `model` for the rest so they inherit the session's.
+Use `model: "opus"` for Review only, unless the repo says otherwise. Omit `model` for the rest (including Security) so they inherit the session's.
 
 ## Implement
 Work through plan Part 3 task by task in dependency order. Each task: make the change, add or update its tests, run the project's build and tests, commit with a message that references the issue. Stop and report if a task's acceptance criteria can't be met.
