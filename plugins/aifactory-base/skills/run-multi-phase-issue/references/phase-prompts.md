@@ -7,7 +7,7 @@ Every sub-agent prompt is self-contained and begins with: "You are starting from
 3. The phase brief below and the exact comment header to post (`**[run-multi-phase-issue] Phase N/M: <Phase>** · model: <your model id> · iteration K`).
 4. The rails: no secrets or confidential material in comments; never skip, loosen, or delete a test; touch only this branch; don't merge or open pull requests unless the phase says so; reply with a short summary (done, files changed, anything blocking) and nothing more.
 
-Use `model: "opus"` for Review only, unless the repo says otherwise. Omit `model` for the rest (including Security) so they inherit the session's.
+Omit `model` for every phase so sub-agents inherit the session's model. Opus is only for planning (`big-plan`).
 
 ## Implement
 Work through plan Part 3 task by task in dependency order. Each task: make the change, add or update its tests, run the project's build and tests, commit with a message that references the issue. Stop and report if a task's acceptance criteria can't be met.
@@ -30,7 +30,7 @@ Follow plan Part 8: update READMEs, changelogs, and comments that the change aff
 ## QA
 Follow plan Part 9: run the real system live (build the app or CLI and exercise the changed behavior). For every requirement R1, R2, ... record the check, the command, the expected result, and the actual result in the comment. Do not fix failures yourself; report them so the orchestrator can loop back.
 
-## Review (opus)
+## Review
 You have not seen the implementation reasoning and must not ask for it. Read the pull request diff and the issue. Look for correctness bugs, missed requirements, broken repo rules, test gaps, and security problems. Post one review via `gh api repos/{o}/{r}/pulls/{pr}/reviews` with inline comments. Each comment: what is wrong, the concrete failing scenario, severity (important or nit). Don't comment on style the formatter owns. If you find nothing, say so.
 
 ## Review response
