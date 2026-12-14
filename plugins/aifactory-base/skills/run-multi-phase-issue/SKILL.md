@@ -45,19 +45,19 @@ Run these in order, one sub-agent each, on the one branch. Skip any phase whose 
 | Simplify | 4 | session | Uses the `simplify` skill; behavior must not change. |
 | Performance | 5 | session | Uses `performance-review-and-fix`. |
 | Tests | 6 | session | Fills gaps against the plan's requirement map. |
-| Security | 7 | opus | Read-mostly review plus the plan's concrete checks. |
-| Docs | 8 | session | READMEs, changelogs, comments. |
+| Security | 7 | session | Read-mostly review plus the plan's concrete checks. |
+| Docs | 8 | haiku | READMEs, changelogs, comments. |
 | QA | 9 | session | Runs the real system live, one check per requirement. |
 
 After each phase: run the project's build and tests, push the branch, and post the phase comment. A failing build or test is a failed phase.
 
 ## 3. Ship, review, respond
 
-1. **Ship** (session model): open the pull request with `gh api repos/{o}/{r}/pulls`. Fill the repo's PR template if it has one, and include `Closes #<n>` plus the attribution lines the session requires.
-2. **Review** (opus): a separate sub-agent that never saw the implementation reads the diff and posts one pull request review with inline comments via `gh api repos/{o}/{r}/pulls/{pr}/reviews`. Each finding says what is wrong, the failing scenario, and a severity.
+1. **Ship** (haiku): open the pull request with `gh api repos/{o}/{r}/pulls`. Fill the repo's PR template if it has one, and include `Closes #<n>` plus the attribution lines the session requires.
+2. **Review** (session model): a separate sub-agent that never saw the implementation reads the diff and posts one pull request review with inline comments via `gh api repos/{o}/{r}/pulls/{pr}/reviews`. Each finding says what is wrong, the failing scenario, and a severity.
 3. **Review response** (session model): a separate sub-agent addresses every comment: fix it (a commit on the branch) or reply with a reason it should stand, using `.../pulls/{pr}/comments/{id}/replies`. A fix that changes behavior goes back through the affected earlier phases.
 
-4. **Integrate learnings** (session model): a sub-agent follows steps 1 to 5 of the `integrate-learnings` skill for this run: user corrections, review comments and CI failures from this pull request, and anything non-obvious discovered. It edits `CLAUDE.md` and `.claude/rules/` (or `docs/`), compacts if the repo is over budget, and commits on the branch; the orchestrator pushes. Starting this skill is the user's yes for these edits. A sub-agent cannot ask questions, so it must not resolve a conflict with an existing rule: it reports each conflict, you ask the user with `AskUserQuestion`, and the item waits for the answer. If nothing durable was learned, the phase says so and commits nothing. The commit must touch instruction files and docs only. Wait for CI again after it.
+4. **Integrate learnings** (haiku): a sub-agent follows steps 1 to 5 of the `integrate-learnings` skill for this run: user corrections, review comments and CI failures from this pull request, and anything non-obvious discovered. It edits `CLAUDE.md` and `.claude/rules/` (or `docs/`), compacts if the repo is over budget, and commits on the branch; the orchestrator pushes. Starting this skill is the user's yes for these edits. A sub-agent cannot ask questions, so it must not resolve a conflict with an existing rule: it reports each conflict, you ask the user with `AskUserQuestion`, and the item waits for the answer. If nothing durable was learned, the phase says so and commits nothing. The commit must touch instruction files and docs only. Wait for CI again after it.
 
 ## 4. Loops and stops
 
