@@ -1,3 +1,5 @@
+<!-- Synced from jlnerd/Portfolio:.claude/rules/network-access.md by the rule-sync skill. Edit it there: the next sync overwrites changes made here. -->
+
 # Unblock Network Access Instead of Reporting "Could Not Verify"
 
 This rule applies in every one of John's repositories. Cloud sessions run with a limited network allowlist. When a source you need is unreachable because of that allowlist, fix the access and carry on. Don't report the check as unverifiable, and don't ask John to do it for you.
