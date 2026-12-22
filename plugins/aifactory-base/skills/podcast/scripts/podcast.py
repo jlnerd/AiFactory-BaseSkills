@@ -43,7 +43,7 @@ MODEL_FILES = {
 KOKORO_LANGS = {"a": "en-us", "b": "en-gb", "e": "es", "f": "fr-fr", "h": "hi", "i": "it",
                 "p": "pt-br"}
 DEFAULT_VOICES = {
-    "kokoro": ["af_heart", "am_michael", "bf_emma", "bm_george"],
+    "kokoro": ["af_heart", "am_puck", "bf_emma", "bm_george"],
     "openai": ["nova", "onyx", "shimmer", "echo"],
     "elevenlabs": ["EXAVITQu4vr4xnSDxMaL", "iP95p4xoKVk53GoZ742B",
                    "XrExE9yKIg1WjnnlVkGX", "JBFqnCBsd6RMkjVDRZzb"],

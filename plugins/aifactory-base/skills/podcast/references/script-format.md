@@ -5,7 +5,7 @@ One plain-text file. The renderer refuses anything it would otherwise read aloud
 ```
 ---
 title: How the render farm works
-speakers: Alex=af_heart, Sam=am_michael
+speakers: Alex=af_heart, Sam=am_puck
 pronounce: VCSEL=vixel, nginx=engine x
 ---
 <!-- Comments are ignored. -->
@@ -29,7 +29,7 @@ Alex: So a job gets split before anything renders.
 ## Voices
 
 Kokoro (local, default): the first letter is the language, the second the gender. `af_heart` is
-American female, `am_michael` American male, `bf_emma` and `bm_george` British. `e` Spanish, `f`
+American female, `am_puck` American male, `bf_emma` and `bm_george` British. `e` Spanish, `f`
 French, `h` Hindi, `i` Italian, `p` Brazilian Portuguese. Both hosts should share a language.
 `uv run podcast.py voices` lists all of them.
 
