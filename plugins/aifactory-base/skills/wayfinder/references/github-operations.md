@@ -6,7 +6,7 @@ Use `gh api` (REST) throughout; `gh pr`, `gh issue` and GraphQL may be refused. 
 
 ```bash
 # labels (once per repo; ignore "already_exists")
-for t in map questioning research prototype task implement qa go; do
+for t in map questioning research prototype task implement qa report go; do
   gh api -X POST repos/{o}/{r}/labels -f name="wayfinder:$t" -f color=1d76db || true
 done
 

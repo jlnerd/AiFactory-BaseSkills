@@ -25,8 +25,8 @@ Titles and types as in wayfinder. P0 unless noted. `<-` means "blocked by".
 | Podcast at the top of the paper | implement (P1) | qa passed |
 
 The podcast is made after the last QA round, so it matches the final paper.
-Add it when QA passes, run it, check the page and close the map; it needs no new
-QA round.
+Add it when QA passes, run it and check the page; it needs no new QA round. Then
+run wayfinder's `report` ticket for the presentation and close the map.
 
 Each `implement` body names its folder, the claim ids it serves, the protocol
 section it must follow (quoted), the skills and scripts it needs by repository
