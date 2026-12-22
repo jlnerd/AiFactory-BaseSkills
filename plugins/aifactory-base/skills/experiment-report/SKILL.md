@@ -85,8 +85,15 @@ Copy this checklist and tick it off.
    also checks the audio loads). Optionally
    `python3 scripts/render_html.py <report.md>` (figures and audio are inlined;
    links to data files stay relative, so keep the HTML in the report folder).
-   Send the report and the MP3, and tell the user the answer, the main caveats,
+   Deliver it as below, and tell the user the answer, the main caveats,
    what reviewers found, and what remains open. You cannot hear the audio: say so.
+
+**Delivering to a reader.** An HTML file sent as an attachment can show as raw
+source, for example in a phone app's file viewer. Where an Artifact or other page
+hosting tool exists, publish a private page instead: render with `--link-audio`
+to a scratch folder as `index.html`, and publish it together with
+`podcast/episode.mp3` at that same relative path. Ask first if the results are
+confidential. With no such tool, send the file and say to open it in a browser.
 
 ## Dependencies
 

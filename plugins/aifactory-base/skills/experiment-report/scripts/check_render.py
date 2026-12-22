@@ -95,11 +95,11 @@ def check(report: Path, shots: Path, browser_path: str | None) -> list[str]:
                     errors.append(f"{mode}: figure {number} shows {file_name}")
             # 2. The HTML export. It starts dark; the button switches to light.
             page.goto(exported.as_uri(), wait_until="load")
-            if page.evaluate("document.documentElement.dataset.theme") != "dark":
+            if page.evaluate("document.documentElement.dataset.reportTheme") != "dark":
                 errors.append(f"{mode}: the page does not start in dark mode")
             if mode == "light":
                 page.click("#theme")
-                if page.evaluate("document.documentElement.dataset.theme") != "light":
+                if page.evaluate("document.documentElement.dataset.reportTheme") != "light":
                     errors.append("the light/dark button does not switch the theme")
             background = page.evaluate("getComputedStyle(document.body).backgroundColor")
             if background != ("rgb(0, 0, 0)" if mode == "dark" else "rgb(255, 255, 255)"):
