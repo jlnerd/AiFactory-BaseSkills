@@ -1,6 +1,6 @@
 ---
 name: experiment-report
-description: Write a high-quality scientific report of a machine learning experiment as a well-structured Markdown file with light and dark figures, statistically sound results, and a round of independent sub-agent review of the first draft. Use when the user asks to write up, report, or document an ML experiment, benchmark, ablation, model comparison, training run or hyperparameter sweep, or to review or improve an existing experimental report.
+description: Write a high-quality scientific report of a machine learning experiment as a well-structured Markdown file with light and dark figures, statistically sound results, a round of independent sub-agent review of the first draft, and by default a short podcast playable from the top. Use when the user asks to write up, report, or document an ML experiment, benchmark, ablation, model comparison, training run or hyperparameter sweep, or to review or improve an existing experimental report.
 argument-hint: "<experiment directory, results files, or description>"
 ---
 
@@ -36,6 +36,7 @@ reports/<YYYY-MM-DD>-<slug>/
   data/              # copy of the raw per-run results (never edited) and derived CSVs
   figures/           # <name>-light.svg, <name>-dark.svg, PNGs, <name>.csv
   reviews/           # one file per reviewer and review-log.md
+  podcast/           # episode.md, episode.mp3 and transcript
 ```
 
 ## Steps
@@ -75,17 +76,24 @@ Copy this checklist and tick it off.
    dispatch the reviewer sub-agents on the finished first draft. This step is
    required. Verify each finding, fix or rebut it, and record it in
    `reviews/review-log.md`.
-8. **Deliver.** Rerun `make_figures.py`, `check_report.py` and `check_render.py`
-   (both modes again, since review fixes change figures). Optionally
-   `python3 scripts/render_html.py <report.md>` (figures are inlined; links to
-   data files stay relative, so keep the HTML in the report folder). Tell the user the answer, the
-   main caveats, what reviewers found, and what remains open.
+8. **Record the podcast** (default; skip only if the user says so). Once the
+   report is final, follow [references/podcast.md](references/podcast.md): a 2 to
+   5 minute episode made with the `podcast` skill, with its player and link
+   directly under the title.
+9. **Deliver.** Rerun `make_figures.py`, then `check_report.py --final` and
+   `check_render.py` (both modes again, since review fixes change figures; it
+   also checks the audio loads). Optionally
+   `python3 scripts/render_html.py <report.md>` (figures and audio are inlined;
+   links to data files stay relative, so keep the HTML in the report folder).
+   Send the report and the MP3, and tell the user the answer, the main caveats,
+   what reviewers found, and what remains open. You cannot hear the audio: say so.
 
 ## Dependencies
 
 `figures.py` needs matplotlib, `stats.py` needs numpy, `render_html.py` needs
 markdown-it-py, `check_render.py` needs playwright (with Chromium) and
-markdown-it-py. `check_report.py` needs only Python. Use a virtual environment
+markdown-it-py. `check_report.py` needs only Python. The podcast needs `uv`
+and `ffmpeg` (see the podcast skill). Use a virtual environment
 or the project's own, and record versions in the report.
 
 ## Standards behind this skill

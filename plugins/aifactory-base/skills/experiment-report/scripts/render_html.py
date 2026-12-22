@@ -5,7 +5,7 @@
 
 Needs ``markdown-it-py``. The page is pitch black by default, with a button that
 switches to light mode and back, swapping the figures too. Printing uses light.
-Local figures are inlined. Mermaid diagrams, if any,
+Local figures and audio are inlined. Mermaid diagrams, if any,
 load a version-pinned script from jsDelivr (the only network use).
 """
 
@@ -28,7 +28,7 @@ CSS = f"""
 body{{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}}
 main{{max-width:46rem;margin:0 auto;padding:3rem 16px 5rem}}
 h1,h2,h3{{line-height:1.25;margin:2em 0 .6em}} h1{{margin-top:0}} h2{{border-bottom:1px solid var(--line);padding-bottom:.25em}}
-a{{color:var(--link)}} img{{max-width:100%;height:auto}}
+a{{color:var(--link)}} img{{max-width:100%;height:auto}} audio{{width:100%}}
 .table{{overflow-x:auto}} table{{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.92em}}
 th,td{{border-bottom:1px solid var(--line);padding:.35em .7em;text-align:left}}
 pre{{background:var(--soft);padding:12px;border-radius:6px;overflow-x:auto}} code{{font-size:.9em}}
@@ -55,12 +55,12 @@ addEventListener('themechange',draw);draw()})()
 
 
 def _data_uri(base: Path, target: str) -> str:
-    """Inline a local image; refuse paths outside the report's folder."""
+    """Inline a local image or audio file; refuse paths outside the report's folder."""
     if re.match(r"(https?|data):", target):
         return target
     path = (base / target).resolve()
     if not path.is_relative_to(base.resolve()):
-        raise ValueError(f"image outside the report folder: {target}")
+        raise ValueError(f"file outside the report folder: {target}")
     mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
     return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
 
@@ -85,6 +85,12 @@ def render(source: Path) -> str:
 
     body = re.sub(r"<picture>.*?</picture>", themed, body, flags=re.S)
     body = re.sub(r'(<img[^>]*?\bsrc=")([^"]+)(")',
+                  lambda m: m[1] + _data_uri(source.parent, m[2]) + m[3], body)
+    # Inline the player's audio. A relative link to the same MP3 would be dead in a
+    # copy of the HTML, so keep only its words.
+    for audio in re.findall(r'<audio[^>]*?\bsrc="([^"]+)"', body):
+        body = re.sub(rf'<a href="{re.escape(audio)}">(.*?)</a>', r"\1", body)
+    body = re.sub(r'(<audio[^>]*?\bsrc=")([^"]+)(")',
                   lambda m: m[1] + _data_uri(source.parent, m[2]) + m[3], body)
     body = body.replace("<table>", '<div class="table"><table>').replace("</table>", "</table></div>")
 
