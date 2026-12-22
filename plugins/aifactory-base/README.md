@@ -8,7 +8,7 @@ The base plugin of the [AiFactory BaseSkills](https://github.com/jlnerd/AiFactor
 /plugin install aifactory-base --marketplace jlnerd/AiFactory-BaseSkills
 ```
 
-Skills are invoked as `/aifactory-base:<skill-name>`, or picked up automatically by Claude when a task matches a skill's description. No setup or credentials are needed.
+Skills are invoked as `/aifactory-base:<skill-name>`, or picked up automatically by Claude when a task matches a skill's description. No setup or credentials are needed; `podcast` also needs `ffmpeg` and `uv`.
 
 ## Skills
 
@@ -21,3 +21,4 @@ Skills are invoked as `/aifactory-base:<skill-name>`, or picked up automatically
 | [`performance-review-and-fix`](skills/performance-review-and-fix/SKILL.md) | Profiles code for CPU, memory, I/O, and build or bundle bottlenecks, then fixes them in an autonomous, test-guarded, measured loop. Use when something is slow or heavy. |
 | [`integrate-learnings`](skills/integrate-learnings/SKILL.md) | Folds session learnings into `CLAUDE.md` and `.claude/rules/`, then compacts the instruction corpus under a token budget (default 20K, estimated) by moving detail into docs behind pointers. Offered after a merged PR or a corrected session; never edits without your yes. |
 | [`wayfinder`](skills/wayfinder/SKILL.md) | Charts an effort too big for one session as a prioritized map of `[wayfinder:{type}:{map}:P{n}]` tickets on GitHub, resolves decision tickets by questioning, runs implement tickets through `run-multi-phase-issue` (follow-ups through `run-single-phase-issue`), then loops whole-map QA until it passes. UI looks are settled by choosing among rendered mockups before any UI is built. Each ticket runs in a fresh context (a sub-agent, or a separate session for implement tickets). Manual-invoke only, with one human go before execution. Adapted from Matt Pocock's `wayfinder`; see [NOTICE.md](NOTICE.md). |
+| [`podcast`](skills/podcast/SKILL.md) | Makes a podcast episode (MP3 with chapters, plus transcript) from files, a slide deck, PDF, web page, repository or topic. Claude writes the script; speech runs locally (Kokoro) by default, with optional OpenAI or ElevenLabs voices. Use for `/podcast`, "turn this into a podcast" or an audio overview. |

@@ -40,3 +40,18 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## podcast
+
+The `podcast` skill adapts the pipeline design of
+[Podcastfy](https://github.com/souzatharsis/podcastfy) (Copyright 2024 Tharsis T. P.
+Souza, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)): two-host
+dialogue roles, segmented long-form writing that carries earlier context forward, one
+speech call per turn and stitching. No Podcastfy code is included. Changes: Claude writes
+the script instead of an external LLM, hosts may not invent anecdotes, the script format
+is plain text instead of XML tags, and the default speech engine is local.
+
+It does not bundle any model. On first use it downloads the
+[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) weights (Apache-2.0) as packaged by
+[kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT), whose `espeak-ng`
+dependency is GPL-3.0.
