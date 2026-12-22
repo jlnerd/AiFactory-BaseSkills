@@ -37,7 +37,8 @@ Work in `podcasts/<slug>/` under the current directory, and make sure `podcasts/
 contains `*`: audio and scripts are not committed unless the user asks. Write
 `podcasts/<slug>/<slug>.md` in the format in [script-format.md](references/script-format.md).
 
-Budget about 165 words per minute. Outline 3 to 8 chapters first, each with the one thing the
+Episodes play at 1.25x by default (baked into the MP3, pitch unchanged), so budget about 205 words
+per minute of finished audio. Outline 3 to 8 chapters first, each with the one thing the
 listener should take from it. For episodes over 10 minutes, write a chapter at a time, checking
 what earlier chapters already said so nothing repeats and callbacks are real.
 
@@ -63,7 +64,8 @@ uv run <skill>/scripts/podcast.py check podcasts/<slug>/<slug>.md
 uv run <skill>/scripts/podcast.py render podcasts/<slug>/<slug>.md
 ```
 
-It needs `ffmpeg` and [uv](https://docs.astral.sh/uv/). The first run downloads the Kokoro model
+`--speed 1` gives natural pace, and any value from 0.5 to 2 works; changing it reuses the cached
+speech. It needs `ffmpeg` and [uv](https://docs.astral.sh/uv/). The first run downloads the Kokoro model
 (about 350 MB) from GitHub releases; after that it works offline. On a 4-core CPU, rendering takes about half
 the episode's length. Unchanged lines are cached, so fixing a line and re-rendering is quick.
 
