@@ -66,13 +66,13 @@ class AssembleTest(unittest.TestCase):
         self.episode = podcast.parse(SCRIPT)
         self.calls = []
 
-    def synth(self, text, voice, speed):
+    def synth(self, text, voice):
         self.calls.append((text, voice))
         return b"\x01\x00" * podcast.RATE  # one second
 
     def assemble(self):
         voices = podcast.assign_voices(self.episode, "kokoro")
-        return podcast.assemble(self.episode, voices, self.synth, "kokoro", 1.0, self.tmp)
+        return podcast.assemble(self.episode, voices, self.synth, "kokoro", self.tmp)
 
     def test_chapter_times_pronunciation_and_cache(self):
         pcm, spans = self.assemble()
@@ -89,12 +89,33 @@ class AssembleTest(unittest.TestCase):
     def test_encode_writes_mp3_with_chapters(self):
         pcm, spans = self.assemble()
         target = self.tmp / "e.mp3"
-        podcast.encode(pcm, podcast.ffmetadata(self.episode.title, spans), target)
+        podcast.encode(pcm, podcast.ffmetadata(self.episode.title, spans), target, 1.0)
         info = json.loads(subprocess.check_output(
             ["ffprobe", "-v", "error", "-of", "json", "-show_chapters", "-show_format",
              str(target)]))
         self.assertEqual([c["tags"]["title"] for c in info["chapters"]], ["Start", "End"])
         self.assertEqual(info["format"]["tags"]["title"], "Demo; part=1")
+
+
+class SpeedTest(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs ffmpeg")
+    def test_render_defaults_to_1_25x_with_matching_chapters(self):
+        class Tone:
+            def __call__(self, text, voice):
+                return b"\x01\x00" * podcast.RATE * 5
+
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "e.md"
+            script.write_text(SCRIPT, encoding="utf-8")
+            with mock.patch.dict(podcast.ENGINES, {"kokoro": Tone}):
+                self.assertEqual(podcast.main(["render", str(script)]), 0)
+            info = json.loads(subprocess.check_output(
+                ["ffprobe", "-v", "error", "-of", "json", "-show_chapters", "-show_format",
+                 str(Path(tmp) / "e.mp3")]))
+        natural = 5 * 3 + 0.3 + 0.9
+        self.assertAlmostEqual(float(info["format"]["duration"]), natural / 1.25, delta=0.15)
+        self.assertAlmostEqual(float(info["chapters"][1]["start_time"]),
+                               (5 + 0.3 + 5 + 0.9) / 1.25, delta=0.01)
 
 
 class CloudEngineTest(unittest.TestCase):
@@ -104,7 +125,7 @@ class CloudEngineTest(unittest.TestCase):
         with mock.patch.dict("os.environ", env), \
                 mock.patch("urllib.request.urlopen") as urlopen:
             urlopen.return_value.__enter__.return_value.read.return_value = b"\x00\x00"
-            self.assertEqual(engine()("hi", voice, 1.0), b"\x00\x00")
+            self.assertEqual(engine()("hi", voice), b"\x00\x00")
         request = urlopen.call_args.args[0]
         return request, json.loads(request.data)
 
@@ -118,7 +139,7 @@ class CloudEngineTest(unittest.TestCase):
         self.assertIn("/text-to-speech/abc123?output_format=pcm_24000", request.full_url)
         self.assertEqual(body["text"], "hi")
         with self.assertRaises(podcast.ScriptError):
-            podcast.ElevenLabs()("hi", "../x", 1.0)
+            podcast.ElevenLabs()("hi", "../x")
 
 
 if __name__ == "__main__":

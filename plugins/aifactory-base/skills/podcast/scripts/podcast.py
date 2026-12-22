@@ -31,7 +31,8 @@ from pathlib import Path
 
 RATE = 24_000  # every engine returns 16-bit mono PCM at this rate
 MAX_CHUNK = 400  # characters per synthesis call
-WPM = 165  # spoken words per minute, for estimates
+WPM = 165  # words per minute as synthesized, before the playback speed-up
+SPEED = 1.25  # default playback speed, baked into the MP3
 
 MODEL_BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 MODEL_FILES = {
@@ -180,7 +181,7 @@ def assign_voices(episode: Episode, engine: str) -> dict[str, str]:
     return voices
 
 
-# --- speech engines: (text, voice, speed) -> 24 kHz s16le mono PCM ----------------
+# --- speech engines: (text, voice) -> 24 kHz s16le mono PCM ----------------
 
 def _cache_home() -> Path:
     base = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
@@ -224,10 +225,10 @@ class Kokoro:
         self.model = Model(str(model_path("kokoro-v1.0.onnx")),
                            str(model_path("voices-v1.0.bin")))
 
-    def __call__(self, text: str, voice: str, speed: float) -> bytes:
+    def __call__(self, text: str, voice: str) -> bytes:
         if voice not in self.model.get_voices():
             raise ScriptError(f"unknown Kokoro voice {voice!r}; run `voices` to list them")
-        audio, rate = self.model.create(text, voice=voice, speed=speed,
+        audio, rate = self.model.create(text, voice=voice,
                                         lang=KOKORO_LANGS[voice[0]])
         if rate != RATE:
             raise ScriptError(f"unexpected sample rate {rate}")
@@ -254,21 +255,21 @@ def _key(name: str) -> str:
 
 
 class OpenAI:
-    def __call__(self, text: str, voice: str, speed: float) -> bytes:
+    def __call__(self, text: str, voice: str) -> bytes:
         return _post("https://api.openai.com/v1/audio/speech",
                      {"Authorization": f"Bearer {_key('OPENAI_API_KEY')}"},
                      {"model": OPENAI_MODEL, "input": text, "voice": voice,
-                      "response_format": "pcm", "speed": speed})
+                      "response_format": "pcm"})
 
 
 class ElevenLabs:
-    def __call__(self, text: str, voice: str, speed: float) -> bytes:
+    def __call__(self, text: str, voice: str) -> bytes:
         if not re.fullmatch(r"[A-Za-z0-9]+", voice):
             raise ScriptError(f"ElevenLabs voices are IDs, not names: {voice!r}")
         return _post(
             f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=pcm_24000",
             {"xi-api-key": _key("ELEVENLABS_API_KEY")},
-            {"text": text, "model_id": ELEVENLABS_MODEL, "voice_settings": {"speed": speed}})
+            {"text": text, "model_id": ELEVENLABS_MODEL})
 
 
 ENGINES = {"kokoro": Kokoro, "openai": OpenAI, "elevenlabs": ElevenLabs}
@@ -280,7 +281,7 @@ def silence(seconds: float) -> bytes:
     return b"\x00\x00" * int(RATE * seconds)
 
 
-def assemble(episode: Episode, voices: dict[str, str], synth, engine: str, speed: float,
+def assemble(episode: Episode, voices: dict[str, str], synth, engine: str,
              cache: Path) -> tuple[bytes, list[tuple[float, float, str]]]:
     """Synthesize every turn (cached, so re-renders only redo edited lines) and join them."""
     cache.mkdir(parents=True, exist_ok=True)
@@ -295,11 +296,11 @@ def assemble(episode: Episode, voices: dict[str, str], synth, engine: str, speed
             starts.append(len(audio) / 2 / RATE)
         voice = voices[turn.speaker]
         for piece in chunks(spoken(turn.text, episode.pronounce)):
-            key = json.dumps([engine, voice, speed, piece])
+            key = json.dumps([engine, voice, piece])
             cached = cache / (hashlib.sha256(key.encode()).hexdigest() + ".pcm")
             if not cached.exists():
                 partial = cached.with_suffix(".part")
-                partial.write_bytes(synth(piece, voice, speed))
+                partial.write_bytes(synth(piece, voice))
                 partial.replace(cached)
             audio += cached.read_bytes()
         print(f"\r{index}/{len(episode.turns)} turns", end="", file=sys.stderr, flush=True)
@@ -320,8 +321,11 @@ def ffmetadata(title: str, spans: list[tuple[float, float, str]]) -> str:
     return "\n".join(out) + "\n"
 
 
-def encode(pcm: bytes, metadata: str, target: Path) -> None:
-    """Loudness-normalise to podcast level (-16 LUFS) and write an MP3 with chapters."""
+def encode(pcm: bytes, metadata: str, target: Path, speed: float) -> None:
+    """Speed up (pitch unchanged), normalise to -16 LUFS and write an MP3 with chapters.
+
+    `metadata` times must already be on the sped-up timeline.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         meta = Path(tmp) / "meta.txt"
         meta.write_text(metadata, encoding="utf-8")
@@ -329,7 +333,7 @@ def encode(pcm: bytes, metadata: str, target: Path) -> None:
             ["ffmpeg", "-v", "error", "-y",
              "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "pipe:0",
              "-i", str(meta), "-map_metadata", "1", "-map_chapters", "1",
-             "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100", "-b:a", "96k",
+             "-af", f"atempo={speed},loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100", "-b:a", "96k",
              "-f", "mp3", str(target)],
             input=pcm, check=True)
 
@@ -358,12 +362,13 @@ def render(script: Path, out_dir: Path, engine: str, speed: float) -> None:
     if not shutil.which("ffmpeg"):
         raise ScriptError("ffmpeg is not installed (apt-get install ffmpeg / brew install ffmpeg)")
     out_dir.mkdir(parents=True, exist_ok=True)
-    pcm, spans = assemble(episode, voices, ENGINES[engine](), engine, speed, out_dir / ".turns")
+    pcm, spans = assemble(episode, voices, ENGINES[engine](), engine, out_dir / ".turns")
+    spans = [(start / speed, end / speed, name) for start, end, name in spans]
     target = out_dir / f"{script.stem}.mp3"
-    encode(pcm, ffmetadata(episode.title, spans), target)
+    encode(pcm, ffmetadata(episode.title, spans), target, speed)
     (out_dir / f"{script.stem}.transcript.md").write_text(transcript(episode, spans),
                                                           encoding="utf-8")
-    seconds = len(pcm) / 2 / RATE
+    seconds = len(pcm) / 2 / RATE / speed
     print(f"{target}  ({stamp(seconds)}, {target.stat().st_size / 1e6:.1f} MB, "
           f"{len(spans)} chapters)")
 
@@ -378,11 +383,15 @@ def main(argv: list[str] | None = None) -> int:
     render_cmd.add_argument("script", type=Path)
     render_cmd.add_argument("--out", type=Path, help="output folder (default: the script's)")
     render_cmd.add_argument("--engine", choices=ENGINES, default="kokoro")
-    render_cmd.add_argument("--speed", type=float, default=1.0)
+    for cmd in (check_cmd, render_cmd):
+        cmd.add_argument("--speed", type=float, default=SPEED,
+                         help=f"playback speed baked into the audio (default: {SPEED})")
     sub.add_parser("voices", help="list voices")
     args = parser.parse_args(argv)
 
     try:
+        if args.command != "voices" and not 0.5 <= args.speed <= 2.0:
+            raise ScriptError("--speed must be between 0.5 and 2.0")
         if args.command == "voices":
             import numpy
 
@@ -394,10 +403,8 @@ def main(argv: list[str] | None = None) -> int:
             episode = parse(args.script.read_text(encoding="utf-8"))
             words = sum(len(t.text.split()) for t in episode.turns)
             print(f"ok: {len(episode.turns)} turns, {len(episode.chapters)} chapters, "
-                  f"{words} words, about {words / WPM:.0f} min")
+                  f"{words} words, about {words / (WPM * args.speed):.0f} min at {args.speed}x")
         else:
-            if not 0.5 <= args.speed <= 2.0:
-                raise ScriptError("--speed must be between 0.5 and 2.0")
             render(args.script, args.out or args.script.parent, args.engine, args.speed)
     except (ScriptError, OSError, subprocess.CalledProcessError) as error:
         print(f"error: {error}", file=sys.stderr)
