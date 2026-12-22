@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that every cited work exists and matches its BibTeX entry.
 
-    python3 check_citations.py paper/main.tex paper/refs.bib [-o citations.json]
+    python3 check_citations.py paper/paper.md paper/refs.bib [-o citations.json]
 
 Each cited entry is looked up by DOI (Crossref), else arXiv id, else title
 (OpenAlex), and the title, first author and year are compared. Exit 0: all
@@ -27,7 +27,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from texlib import cite_keys, parse_bib, read_tex
+from paperlib import cite_keys, parse_bib
 
 AGENT = {"User-Agent": "academic-paper-skill/1.0"}
 
@@ -145,13 +145,13 @@ def compare(entry: dict[str, str], record: dict | None) -> tuple[str, str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("tex", type=Path)
+    parser.add_argument("paper", type=Path)
     parser.add_argument("bib", type=Path)
     parser.add_argument("-o", "--output", type=Path)
     args = parser.parse_args()
     entries = parse_bib(args.bib.read_text(encoding="utf-8"))
     results = []
-    for key in cite_keys(read_tex(args.tex)):
+    for key in cite_keys(args.paper.read_text(encoding="utf-8")):
         if key not in entries:
             status, reason = "missing", "cited but not in the .bib file"
         else:

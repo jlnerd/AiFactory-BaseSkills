@@ -71,6 +71,12 @@ def render(source: Path, link_audio: bool = False) -> str:
 
     text = source.read_text(encoding="utf-8")
     body = MarkdownIt("commonmark", {"html": True}).enable(["table", "strikethrough"]).render(text)
+    title = re.search(r"^#\s+(.+)$", text, flags=re.M)
+    return page(body, title[1] if title else source.stem, source.parent, link_audio)
+
+
+def page(body: str, title: str, base: Path, link_audio: bool = False) -> str:
+    """Wrap an HTML body in the themed page, inlining the files it uses from ``base``."""
 
     def themed(match: re.Match) -> str:
         block = match[0]
@@ -86,14 +92,14 @@ def render(source: Path, link_audio: bool = False) -> str:
 
     body = re.sub(r"<picture>.*?</picture>", themed, body, flags=re.S)
     body = re.sub(r'(<img[^>]*?\bsrc=")([^"]+)(")',
-                  lambda m: m[1] + _data_uri(source.parent, m[2]) + m[3], body)
+                  lambda m: m[1] + _data_uri(base, m[2]) + m[3], body)
     # Inline the player's audio. A relative link to the same MP3 would be dead in a
     # copy of the HTML, so keep only its words.
     for audio in re.findall(r'<audio[^>]*?\bsrc="([^"]+)"', body):
         body = re.sub(rf'<a href="{re.escape(audio)}">(.*?)</a>', r"\1", body)
     if not link_audio:
         body = re.sub(r'(<audio[^>]*?\bsrc=")([^"]+)(")',
-                      lambda m: m[1] + _data_uri(source.parent, m[2]) + m[3], body)
+                      lambda m: m[1] + _data_uri(base, m[2]) + m[3], body)
     body = body.replace("<table>", '<div class="table"><table>').replace("</table>", "</table></div>")
 
     script = ""
@@ -102,10 +108,9 @@ def render(source: Path, link_audio: bool = False) -> str:
     if diagrams:
         script = f'<script src="{MERMAID}"></script><script>{DIAGRAMS}</script>'
 
-    title = re.search(r"^#\s+(.+)$", text, flags=re.M)
     return ('<!doctype html><html lang="en" data-report-theme="dark"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            f"<title>{html.escape(title[1] if title else source.stem)}</title><style>{CSS}</style></head>"
+            f"<title>{html.escape(title)}</title><style>{CSS}</style></head>"
             f"<body>{TOGGLE}<main>{body}</main>{script}</body></html>\n")
 
 
