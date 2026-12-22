@@ -1,0 +1,9 @@
+$ claude plugin validate --strict plugins/aifactory-base | grep -E 'ICON_MISSING|passed'
+  > .claude-plugin/plugin.json icon: No icon (ICON_MISSING). No icon found in the plugin. The validator looked for `icon` in plugin.json and for a file at .claude-plugin/icon.png or .svg, assets/icon.png or .svg, or a similar path.
+√ Validation passed
+
+$ cd plugins/aifactory-base/skills; for f in */scripts/test_*.py; do
+  echo "${f%%/*}: $(python3 -B $f 2>&1 | grep -E '^(Ran|OK|FAIL)' | tr '\n' ' ')"; done
+academic-paper: Ran 14 tests in 0.631s OK 
+html-presentation: Ran 7 tests in 0.208s OK 
+podcast: Ran 11 tests in 1.433s OK
