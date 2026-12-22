@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Mechanical checks for an experiment report. Standard library only.
 
-    python3 check_report.py reports/<slug>/report.md [--draft]
+    python3 check_report.py reports/<slug>/report.md [--draft | --final]
 
 Exit status 1 if there are errors. ``--draft`` turns unfilled placeholders into
-warnings. These checks catch omissions; they cannot judge whether the science is
+warnings. ``--final`` also requires the podcast (or a stated reason for none) at
+the top. These checks catch omissions; they cannot judge whether the science is
 right. That is what the reviewer sub-agents are for.
 """
 
@@ -43,7 +44,7 @@ def _line(text: str, position: int) -> int:
     return text.count("\n", 0, position) + 1
 
 
-def check(path: Path, draft: bool = False) -> tuple[list[str], list[str]]:
+def check(path: Path, draft: bool = False, final: bool = False) -> tuple[list[str], list[str]]:
     raw = path.read_text(encoding="utf-8")
     text = _strip_code(raw)
     errors: list[str] = []
@@ -71,6 +72,17 @@ def check(path: Path, draft: bool = False) -> tuple[list[str], list[str]]:
         local = target.split("#")[0].split("?")[0]
         if local and not (path.parent / local).exists():
             errors.append(f"line {_line(text, position)}: missing file {target}")
+
+    first_section = re.search(r"^##[ \t]", text, flags=re.M)
+    top = text[:first_section.start() if first_section else len(text)]
+    audio = re.search(r'<audio[^>]*\bsrc="([^"]+)"', top)
+    if audio:
+        check_target(audio[1], audio.start())
+        if f"]({audio[1]})" not in top:
+            errors.append("the podcast needs a Markdown link as well as the player (some viewers drop <audio>)")
+    elif not re.search(r"^\*\*Podcast:\*\* not generated \(.+\)", top, flags=re.M):
+        message = "no podcast player under the title (see references/podcast.md)"
+        (errors if final else warnings).append(message)
 
     pictures = list(re.finditer(r"<picture>.*?</picture>", text, flags=re.S))
     for match in pictures:
@@ -126,8 +138,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("report", type=Path)
     parser.add_argument("--draft", action="store_true", help="placeholders are warnings")
+    parser.add_argument("--final", action="store_true", help="require the podcast")
     args = parser.parse_args()
-    errors, warnings = check(args.report, args.draft)
+    errors, warnings = check(args.report, args.draft, args.final)
     for message in errors:
         print(f"ERROR   {message}")
     for message in warnings:

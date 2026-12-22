@@ -6,7 +6,8 @@
 Checks, for each mode: the report.md ``<picture>`` markup picks the right file;
 every figure loads and is visible in the HTML export; themed figures have a black
 (dark) or white (light) background; the dark page is pitch black; the toggle
-works; Mermaid diagrams draw; nothing overflows a phone-width screen.
+works; Mermaid diagrams draw; any audio player loads, is visible and sits above
+the first section; nothing overflows a phone-width screen.
 
 Writes screenshots (default ``reviews/render/``). Passing is not enough: open
 them and look. Needs ``playwright`` and ``markdown-it-py``.
@@ -114,6 +115,21 @@ def check(report: Path, shots: Path, browser_path: str | None) -> list[str]:
                 fills = page.evaluate(NODE_FILLS)
                 if any((value > 0.5) != (mode == "light") for value in fills):
                     errors.append(f"{mode}: a Mermaid diagram is drawn in the other mode's colours")
+            players = page.locator("main audio")
+            for number in range(players.count()):
+                player = players.nth(number)
+                try:
+                    page.wait_for_function("i => document.querySelectorAll('main audio')[i].duration > 0",
+                                           arg=number, timeout=15_000)
+                except Exception:
+                    errors.append(f"{mode}: the audio player does not load its file")
+                if not player.is_visible():
+                    errors.append(f"{mode}: the audio player is not visible")
+                if player.evaluate("a => { const h = document.querySelector('main h2');"
+                                   " return !!h && !!(h.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) }"):
+                    errors.append(f"{mode}: the audio player is below the first section")
+                else:
+                    page.screenshot(path=shots / f"top-{mode}.png")
             images = page.evaluate(PROBE)
             shown = [image for image in images if image["visible"]]
             themed = [image for image in shown if image["theme"]]
