@@ -167,8 +167,11 @@ after. Keep wayfinder's stall guard too. Only the user can lower the bar.
 
 ## 6. Ship
 
-Wayfinder closes the map when QA passes. Here, first add and run the podcast
-ticket, then close it.
+This replaces wayfinder's "Report and present" for the report and podcast:
+`paper.html` is the report. The `report` ticket is blocked by the last `qa` round;
+run the podcast ticket first, then `report`, which builds only the presentation
+(as [wayfinder's report brief](../wayfinder/references/report.md) says, never
+published). Close the map after it.
 
 - **Podcast:** make the episode from the final paper as
   [experiment-report's podcast settings](../experiment-report/references/podcast.md)
