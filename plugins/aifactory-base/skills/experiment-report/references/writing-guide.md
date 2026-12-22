@@ -54,9 +54,12 @@ These follow Lipton and Steinhardt's four trends (see standards.md).
 - One H1, numbered H2 sections, no skipped levels.
 - Captions start `**Figure N.**` or `**Table N.**`; refer to each from the text.
   Table captions go above, figure captions below.
-- Theme-aware figures use `<picture>` with a dark `<source>` and a light `<img>`
-  (`figures.picture_snippet` writes it). GitHub and `render_html.py` honour it.
-  Other viewers may show the light version only.
+- Theme-aware figures use `<picture>` with a light `<source>`, a dark `<source>`
+  and a dark `<img>` fallback (`figures.picture_snippet` writes it), so dark is
+  what viewers without theme support see.
+- The HTML export is pitch black by default with a light/dark button. On GitHub
+  the page background follows the reader's GitHub theme; a Markdown file cannot
+  change it.
 - Plain Markdown text and tables follow the viewer's theme already. Do not
   hard-code colours.
 - Pipeline diagrams may use a `mermaid` block. Do not set a `theme` in it: a

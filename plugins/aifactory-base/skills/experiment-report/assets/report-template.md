@@ -63,8 +63,9 @@ what to look at, what it shows, how much. No causes here. -->
 {{results, referring to Figure 1, Table 2 and Table 3}}
 
 <picture>
+  <source media="(prefers-color-scheme: light)" srcset="figures/{{name}}-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="figures/{{name}}-dark.svg">
-  <img alt="{{What is plotted and the pattern a reader should see}}" src="figures/{{name}}-light.svg">
+  <img alt="{{What is plotted and the pattern a reader should see}}" src="figures/{{name}}-dark.svg">
 </picture>
 
 **Figure 1.** {{Takeaway sentence. Then: what the marks and intervals are, n, metric and direction.}} Data: [CSV](figures/{{name}}.csv).

@@ -6,7 +6,8 @@ argument-hint: "<experiment directory, results files, or description>"
 
 Turn an experiment into a report that a skeptical expert can check: every claim
 traces to a number, every number traces to a file, and the reader can tell what
-was tested from what is guessed.
+was tested from what is guessed. Figures and the HTML export are pitch black by
+default, with a light mode.
 
 Paths below are relative to this skill's folder.
 
@@ -17,6 +18,8 @@ Paths below are relative to this skill's folder.
 - **Report what happened**, including failed runs, negative results, and changes
   to the plan made after seeing results (label those *exploratory*).
 - The Markdown file is the deliverable. HTML export is optional.
+- **Never deliver a figure you have not seen rendered in both light and dark
+  mode.** Recheck after every change to a figure or to figure markup.
 - Commit a report only if the user or the repository expects it. Before sharing,
   check it for secrets, private data and unpublished or confidential material.
 
@@ -59,13 +62,21 @@ Copy this checklist and tick it off.
 5. **Draft.** Copy [assets/report-template.md](assets/report-template.md) and
    follow [references/writing-guide.md](references/writing-guide.md). Write the
    Summary last. Delete guidance comments.
-6. **Check.** `python3 scripts/check_report.py <report.md>` until it reports no
-   errors. It finds omissions, not wrong science.
+6. **Check.** Run both, until neither reports an error:
+   - `python3 scripts/check_report.py <report.md>` finds omissions, not wrong
+     science.
+   - `python3 scripts/check_render.py <report.md>` loads the report in a browser
+     in **dark and light mode** and saves screenshots to `reviews/render/`. Open
+     every `figure-N-dark.png` and `figure-N-light.png` and both page shots, and
+     look for clipped or colliding text, faint marks and missing data.
+   This step is required. If it exits 2 (no browser), install one or say in the
+   report and to the user that rendering was **not checked**; never imply it was.
 7. **Independent review.** Read [references/review.md](references/review.md) and
    dispatch the reviewer sub-agents on the finished first draft. This step is
    required. Verify each finding, fix or rebut it, and record it in
    `reviews/review-log.md`.
-8. **Deliver.** Rerun `make_figures.py` and `check_report.py`. Optionally
+8. **Deliver.** Rerun `make_figures.py`, `check_report.py` and `check_render.py`
+   (both modes again, since review fixes change figures). Optionally
    `python3 scripts/render_html.py <report.md>` (figures are inlined; links to
    data files stay relative, so keep the HTML in the report folder). Tell the user the answer, the
    main caveats, what reviewers found, and what remains open.
@@ -73,6 +84,7 @@ Copy this checklist and tick it off.
 ## Dependencies
 
 `figures.py` needs matplotlib, `stats.py` needs numpy, `render_html.py` needs
+markdown-it-py, `check_render.py` needs playwright (with Chromium) and
 markdown-it-py. `check_report.py` needs only Python. Use a virtual environment
 or the project's own, and record versions in the report.
 
