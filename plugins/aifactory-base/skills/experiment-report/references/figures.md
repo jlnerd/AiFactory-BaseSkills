@@ -9,13 +9,13 @@
 ## Using the script
 
 ```python
-import sys
-sys.path.insert(0, "<skill>/scripts")
+# figures.py and stats.py are copied next to this script, so it reruns anywhere.
 from figures import save_themed, interval_plot, line_plot, picture_snippet
 
 save_themed(
     "accuracy",
-    interval_plot(names, means, lows, highs, xlabel="Test accuracy (higher is better)"),
+    interval_plot(names, means, lows, highs, xlabel="Test accuracy (higher is better)",
+                  points=per_run_scores, colors=[0, 1, 2]),
     "figures",
     data=[{"method": n, "mean": m, "ci_low": l, "ci_high": h}
           for n, m, l, h in zip(names, means, lows, highs)],
@@ -52,6 +52,10 @@ After Rougier, Droettboom and Bourne (2014):
   only cue. No rainbow colormaps; for heatmaps use one hue, light to dark, and
   choose the ramp per theme so "near zero" recedes into the background.
 - At most about 4 series on one axes; more go in small multiples.
+- Coincident markers hide data. Stack or offset them (`interval_plot` does this
+  for `points`) and count them against n.
+- Draw the interval the conclusion rests on as the prominent one. Put a
+  narrower, less valid one in a table, if anywhere.
 - Export vector (SVG) plus the data as CSV. Never hand-edit a figure or a number.
 - A figure from someone else needs permission and attribution.
 

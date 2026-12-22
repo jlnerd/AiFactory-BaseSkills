@@ -19,7 +19,9 @@ stakes are high.
 
 - Give paths, not your conclusions or your worries.
 - Reviewers only report. They do not edit the report, data or figures. A
-  reviewer that reruns code works in a copy of the folder.
+  reviewer that reruns code or probes variants works in a copy of the folder.
+  Probe results reuse the test data: they show how fragile a claim is and are
+  not new headline results.
 - If sub-agents are unavailable, say so in the report's appendix and do the four
   passes yourself, one at a time. Call it self-review.
 

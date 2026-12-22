@@ -2,6 +2,7 @@
 
 ## Contents
 - What varies
+- Repeated splits of one dataset
 - How many runs
 - What to report
 - Comparing methods
@@ -26,12 +27,23 @@ can afford; a fixed seed does not remove variance, it hides it (Bouthillier et
 al., 2021). Re-running only the final model with tuned settings reused is a
 cheaper compromise; say that tuning variance is then left out.
 
+## Repeated splits of one dataset
+
+Ten random train/test splits of the same data are **not** ten independent runs:
+they share examples. `t_interval`, `paired_difference` and `sign_flip_test`
+assume independence, so their intervals are too narrow and their p-values too
+small. Use `corrected_resampled_interval(differences, n_train, n_test)`, which
+applies Nadeau and Bengio's correction (Machine Learning 52, 2003; formula taken
+from the [correctR vignette](https://cran.r-project.org/web/packages/correctR/vignettes/correctR.html),
+the paper itself was not opened), and say that you did. Runs that differ only in
+seed on a fixed split do not need it, but then say the claim is about that split.
+
 ## How many runs
 
 - Bouthillier et al. estimate about 29 paired runs to detect P(A>B) = 0.75 with
   5% false positive and false negative rates.
 - Agarwal et al. (2021) note 3-10 runs is common in deep RL and often too few.
-- With fewer than about 10, show every run, use `t_interval`, and word the
+- With 10 or fewer, show every run, use a t-based interval, and word the
   conclusion as provisional. Percentile bootstrap intervals are too narrow there.
 - If the interval is too wide to decide, add runs; do not call it "no effect".
 - Never pick the best seed. Never report the best score seen during training as
@@ -57,7 +69,10 @@ cheaper compromise; say that tuning variance is then left out.
 - Two methods over many datasets: Wilcoxon signed-ranks test. Several methods
   over many datasets: Friedman test with a post-hoc test, shown as a critical
   difference diagram (Demšar, 2006). Use `scipy.stats` for these.
-- Many comparisons: adjust (`holm`) and say how many were made in total.
+- Many comparisons: adjust (`holm` for p-values, a Bonferroni level for
+  intervals) or label results unadjusted, and say how many were made in total.
+- Include the strong cheap baseline for the problem, not only the weakest one.
+  "Use method B" is misleading if an untested simple method is likely better.
 - Separate statistical from practical size. State the smallest difference that
   would matter, preferably before looking.
 
@@ -69,6 +84,9 @@ cheaper compromise; say that tuning variance is then left out.
 - If the ranking could depend on budget, plot best validation score against
   number of trials for each method.
 - Select on validation data only.
+- Say how ties on the validation score were broken. With small validation sets
+  ties are common; check the conclusion does not depend on that choice, or on
+  one validation split (cross-validation is steadier).
 
 ## Leakage
 

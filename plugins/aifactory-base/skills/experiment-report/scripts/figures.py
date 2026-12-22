@@ -133,6 +133,21 @@ def save_themed(
     return written
 
 
+def _stack(values: Sequence[float], every_row: Sequence[Sequence[float]]) -> tuple[list[float], list[float]]:
+    """Values with a downward offset for each near-coincident one, so none hides."""
+    flat = [v for row in every_row for v in row]
+    tolerance = (max(flat) - min(flat)) * 0.012
+    groups: list[list[float]] = []
+    for value in sorted(values):
+        if groups and value - groups[-1][0] <= tolerance:
+            groups[-1].append(value)
+        else:
+            groups.append([value])
+    step = min(0.09, 0.5 / max(len(group) for group in groups))
+    return ([v for group in groups for v in group],
+            [i * step for group in groups for i in range(len(group))])
+
+
 def interval_plot(
     labels: Sequence[str],
     estimates: Sequence[float],
@@ -143,25 +158,34 @@ def interval_plot(
     reference: float | None = None,
     reference_label: str = "",
     fmt: str = "{:.3f}",
+    points: Sequence[Sequence[float]] | None = None,
+    colors: Sequence[int] | None = None,
 ):
     """Dot-and-interval plot: the default for "method A vs method B" results.
 
     Use it instead of bars: the axis need not start at zero and the uncertainty
     is the visual subject. ``reference`` draws a dashed line (zero for paired
-    differences, or a published baseline).
+    differences, or a published baseline). ``points`` adds the individual runs
+    under each row, stacked so that equal values stay countable. ``colors`` gives
+    each row the series index of its method, to match other figures.
     """
 
     def draw(ax: plt.Axes, theme: Theme) -> None:
         rows = range(len(labels))
-        ax.hlines(rows, lows, highs, color=theme.color(0), linewidth=2.5, capstyle="round")
-        ax.plot(estimates, list(rows), "o", color=theme.color(0), markersize=8,
-                markeredgecolor=theme.surface, markeredgewidth=1.5)
-        for row, value in zip(rows, estimates):
-            ax.annotate(fmt.format(value), (value, row), xytext=(0, 7),
+        for row in rows:
+            color = theme.color(colors[row] if colors else 0)
+            ax.hlines(row, lows[row], highs[row], color=color, linewidth=2.5, capstyle="round")
+            ax.plot(estimates[row], row, "o", color=color, markersize=8,
+                    markeredgecolor=theme.surface, markeredgewidth=1.5)
+            ax.annotate(fmt.format(estimates[row]), (estimates[row], row), xytext=(0, 7),
                         textcoords="offset points", ha="center", color=theme.ink, fontsize=9,
                         bbox={"facecolor": theme.surface, "edgecolor": "none", "pad": 1})
+            if points:
+                xs, ys = _stack(points[row], points)
+                ax.plot(xs, [row + 0.18 + y for y in ys], "o", color=color, markersize=4,
+                        markeredgecolor=theme.surface, markeredgewidth=0.5, linestyle="none")
         ax.set_yticks(list(rows), labels)
-        ax.set_ylim(len(labels) - 0.5, -0.7)
+        ax.set_ylim(len(labels) - (0.2 if points else 0.5), -0.7)
         ax.set_xlabel(xlabel)
         ax.grid(axis="y", visible=False)
         if reference is not None:

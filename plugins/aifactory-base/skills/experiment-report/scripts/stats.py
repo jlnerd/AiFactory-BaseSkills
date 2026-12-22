@@ -73,6 +73,25 @@ def paired_difference(a: Sequence[float], b: Sequence[float]) -> tuple[float, fl
     return t_interval(first - second)
 
 
+def corrected_resampled_interval(
+    values: Sequence[float], n_train: int, n_test: int
+) -> tuple[float, float, float]:
+    """Mean and 95% interval for scores from repeated random splits of ONE dataset.
+
+    Repeated splits share examples, so the runs are not independent and
+    ``t_interval`` is too narrow. Nadeau and Bengio's correction replaces the
+    variance of the mean, s^2 / n, with s^2 * (1 / n + n_test / n_train). Pass
+    paired differences to compare two methods. ``n_train`` is the number of
+    examples the final model was fitted on.
+    """
+    data = _array(values)
+    if n_train <= 0 or n_test <= 0:
+        raise ValueError("n_train and n_test must be positive")
+    mean, _, high = t_interval(data)
+    half = (high - mean) * math.sqrt(1 + data.size * n_test / n_train)
+    return mean, mean - half, mean + half
+
+
 def sign_flip_test(a: Sequence[float], b: Sequence[float], *, n_perm: int = 20_000, seed: int = 0) -> float:
     """Two-sided paired permutation p-value for the mean difference.
 

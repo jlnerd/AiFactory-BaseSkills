@@ -5,12 +5,13 @@
 | Authors | {{names}} |
 | Date | {{YYYY-MM-DD}} |
 | Status | {{draft / reviewed / final}} |
-| Code | {{repository and commit SHA}} |
+| Code | {{repository and commit SHA, or "not recorded" with file hashes}} |
 
 ## Summary
 
 <!-- 5-8 sentences, written last: question; setup in one line; headline result
-with effect size and interval; how sure; main caveat; decision or next step. -->
+with effect size and interval; how sure; main caveat; decision or next step.
+Expand every acronym and gloss any statistical term used here. -->
 {{summary}}
 
 ## 1. Question and hypotheses
@@ -25,7 +26,9 @@ the result that would count against it. Say if fixed before or after the runs. -
 values, preprocessing, splits (how made, what is grouped), licence. -->
 {{data}}
 
-**Table 1.** Leakage checks. {{Refer to Table 1 in the text above.}}
+<!-- Refer to Table 1 in the text above. -->
+
+**Table 1.** Leakage checks.
 
 | Check | How it was ruled out |
 |---|---|
@@ -57,7 +60,7 @@ intervals and tests are computed; paired or not; multiple comparisons. -->
 
 <!-- Lead with the primary comparison. One paragraph per figure or table:
 what to look at, what it shows, how much. No causes here. -->
-{{results, referring to Figure 1 and Table 2}}
+{{results, referring to Figure 1, Table 2 and Table 3}}
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/{{name}}-dark.svg">
@@ -68,10 +71,19 @@ what to look at, what it shows, how much. No causes here. -->
 
 **Table 2.** {{Primary results. Mean and 95% confidence interval over n runs.}}
 
-| Method | {{metric}} | 95% CI | n | Trials | Time |
+| Method | {{metric}} | 95% CI | n | Trials | Compute per run, incl. tuning |
 |---|---|---|---|---|---|
 | {{baseline}} | | | | | |
 | {{proposed}} | | | | | |
+
+<!-- The comparison the conclusion rests on. Add inference cost or model size
+if they bear on the decision, or say they were not measured. -->
+
+**Table 3.** {{Primary comparison: paired difference from the baseline, with the interval method named.}}
+
+| Comparison | Difference | 95% CI | Runs won / tied / lost |
+|---|---|---|---|
+| {{proposed minus baseline}} | | | |
 
 ## 7. Analysis
 

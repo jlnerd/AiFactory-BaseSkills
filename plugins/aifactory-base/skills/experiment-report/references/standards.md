@@ -43,6 +43,9 @@ venue's current version.
 - Bouthillier et al., [Accounting for Variance in Machine Learning Benchmarks](https://arxiv.org/abs/2103.03098), MLSys 2021.
 - Agarwal et al., [Deep RL at the Edge of the Statistical Precipice](https://arxiv.org/abs/2108.13264), NeurIPS 2021.
 - Demšar, [Statistical Comparisons of Classifiers over Multiple Data Sets](https://jmlr.org/papers/v7/demsar06a.html), JMLR 7, 2006.
+- Nadeau and Bengio, Inference for the Generalization Error, Machine Learning 52,
+  2003, via the [correctR vignette](https://cran.r-project.org/web/packages/correctR/vignettes/correctR.html)
+  (paper not opened).
 - Dodge et al., [Show Your Work](https://arxiv.org/abs/1909.03004), 2019.
 - Kapoor and Narayanan, [Leakage and the Reproducibility Crisis in ML-based Science](https://arxiv.org/abs/2207.07048), 2022.
 

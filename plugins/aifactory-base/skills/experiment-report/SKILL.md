@@ -27,8 +27,10 @@ Follow the repository's existing convention, else:
 ```
 reports/<YYYY-MM-DD>-<slug>/
   report.md          # from assets/report-template.md
-  make_figures.py    # reads raw results, writes data/ and figures/
-  data/              # per-run results, one row per run
+  make_figures.py    # reads data/, writes derived CSVs and figures/
+  figures.py         # copied from this skill's scripts/
+  stats.py           # copied from this skill's scripts/
+  data/              # copy of the raw per-run results (never edited) and derived CSVs
   figures/           # <name>-light.svg, <name>-dark.svg, PNGs, <name>.csv
   reviews/           # one file per reviewer and review-log.md
 ```
@@ -37,18 +39,23 @@ reports/<YYYY-MM-DD>-<slug>/
 
 Copy this checklist and tick it off.
 
-1. **Gather evidence.** Find the code, configs, logs, raw per-run results,
-   commit SHA, environment and compute. List what is missing. Summaries without
-   per-run results cannot support uncertainty claims: ask for them or rerun.
-2. **Fix the claim.** Write the question, the primary metric and what result
-   would count as yes or no, before analysing. Note whether this was decided
-   before or after the runs. Ask the user only if the question is unclear.
-3. **Analyse.** Read [references/statistics.md](references/statistics.md). Put
-   the analysis in `make_figures.py` using `scripts/stats.py`, so numbers are
-   regenerated, not retyped. Check for data leakage.
+1. **Fix the claim.** Before opening any results, write the question, the
+   primary metric and the smallest difference that would change the decision.
+   If you have already seen results, or the runs are finished and no threshold
+   was recorded, label yours *post hoc*. Ask the user for the threshold; if you
+   cannot, do not treat your own guess as theirs: report the effect size and
+   give a conditional recommendation ("switch if X matters to you").
+2. **Gather evidence.** Find the code, configs, logs, raw per-run results,
+   commit SHA, environment and compute. List what is missing; with no commit,
+   record file hashes. Summaries without per-run results cannot support
+   uncertainty claims: ask for them or rerun.
+3. **Analyse.** Read [references/statistics.md](references/statistics.md). Copy
+   `scripts/stats.py` and `scripts/figures.py` into the report folder, so it
+   reruns without this skill. Put the analysis in `make_figures.py`, so numbers
+   are regenerated, not retyped. Check for data leakage.
 4. **Make figures.** Read [references/figures.md](references/figures.md). Use
-   `scripts/figures.py`, which renders each figure for light and dark readers.
-   Open every PNG and look at it.
+   `figures.py`, which renders each figure for light and dark readers. Open
+   every PNG, look at it, and count that every data point is visible.
 5. **Draft.** Copy [assets/report-template.md](assets/report-template.md) and
    follow [references/writing-guide.md](references/writing-guide.md). Write the
    Summary last. Delete guidance comments.
