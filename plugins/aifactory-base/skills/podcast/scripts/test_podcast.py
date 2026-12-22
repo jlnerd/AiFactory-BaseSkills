@@ -32,7 +32,7 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(episode.chapters, ["Start", "End"])
         self.assertEqual([t.speaker for t in episode.turns], ["Alex", "Sam", "Alex"])
         self.assertEqual(podcast.assign_voices(episode, "kokoro"),
-                         {"Alex": "af_heart", "Sam": "am_michael"})
+                         {"Alex": "af_heart", "Sam": "am_puck"})
 
     def test_rejects_what_would_be_read_aloud(self):
         for bad in ["see https://x.io", "**bold**", "[laughs] ha", "<Person1>hi</Person1>"]:
