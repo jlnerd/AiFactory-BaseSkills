@@ -1,0 +1,41 @@
+# Writing deck.html
+
+```html
+<script type="application/json" id="deck-meta">
+{"title": "…", "arc": "claim-and-proof", "pronounce": {"VCSEL": "vixel"}}
+</script>
+
+<section class="t-title" data-title="The headline, for reference">
+  <p class="kicker">Project</p>
+  <h1>The headline</h1>
+  <p class="lede at" data-at="1">Appears with the second sentence of the notes.</p>
+  <aside class="notes">First sentence. Second sentence.</aside>
+</section>
+```
+
+- One `<section>` per slide, never nested. The stage is 1280×720.
+- **Notes are the narration and the captions.** Required on every slide. Write them to be heard:
+  short sentences, symbols and units spelled out, no URLs.
+- `class="at" data-at="N"` reveals an element when sentence N (from 0) starts.
+- `data-hold="4"` adds silent seconds after a slide, for a pause to think.
+- Media goes in `media/` and is referenced as `media/name.ext`.
+- Demo clip: `<figure class="clip"><video data-clip="media/x.mp4" data-from="1" muted playsinline
+  preload="auto"></video><figcaption>What was recorded</figcaption></figure>`. It starts with
+  sentence `data-from`. `clip full` is larger; `clip wide` suits a terminal.
+- Draw charts as inline SVG from real data, using `var(--fg)`, `var(--muted)`, `var(--accent)`.
+
+## Layout classes
+
+| Class | Use |
+|---|---|
+| `t-title`, `t-close` | centred opening and closing slides |
+| `kicker`, `lede`, `src`, `read` | eyebrow, subtitle, source line, the chart's takeaway |
+| `h1.xl`, `num-big` | a product name, one huge number |
+| `vs` (`win`), `trio` (`left`), `split` | comparison, three cards, two columns |
+| `road` | the parts of the talk |
+| `track` (`cur`, `done`) | progress along the top (answer-first, live-problem) |
+| `table` (`nums`, `tr.hot`), `chips`, `call`, `pre` | data, tags, a callout, one command |
+| `count` | countdown bar for a guess |
+| `ph` | placeholder box in the examples; replace it before delivering |
+
+Complete decks to read: [references/examples/](examples/).

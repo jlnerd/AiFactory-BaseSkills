@@ -55,3 +55,11 @@ It does not bundle any model. On first use it downloads the
 [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) weights (Apache-2.0) as packaged by
 [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT), whose `espeak-ng`
 dependency is GPL-3.0.
+
+## html-presentation
+
+The `html-presentation` skill bundles the [Inter](https://github.com/rsms/inter) font
+(Copyright 2016 The Inter Project Authors), packaged by Fontsource, under the SIL Open Font
+License 1.1; the licence text is in
+[skills/html-presentation/assets/fonts/OFL.txt](skills/html-presentation/assets/fonts/OFL.txt).
+The fonts are unmodified.
