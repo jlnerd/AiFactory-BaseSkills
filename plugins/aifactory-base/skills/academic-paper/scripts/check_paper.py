@@ -1,58 +1,63 @@
 #!/usr/bin/env python3
-"""Mechanical checks on a LaTeX paper and its claims ledger.
+"""Mechanical checks on paper.md and its claims ledger.
 
-    python3 check_paper.py paper/main.tex --claims claims.md [--anonymous]
-        [--pdf paper/main.pdf --page-limit 9]
+    python3 check_paper.py paper/paper.md --claims claims.md --results results
+        [--anonymous] [--word-limit N]
 
-Errors: placeholders, citation keys or \\ref targets that do not exist, figure or
-table floats never referenced, claims without existing evidence, identifying text
-under --anonymous, and a body over the page limit. Warnings: decimals and
-percentages typed by hand where results should come from make_macros.py.
-Exit 0 with no errors, else 1. Passing is not the same as being correct.
+Errors: placeholders, unknown result names, figure or table references that do not
+resolve or floats never referenced, citation keys not in refs.bib, missing images,
+claims without existing evidence, identifying text under --anonymous, and a body
+over the word limit. Warnings: decimals and percentages typed by hand where
+results should come from result files. Needs ``pandoc``. Exit 0 with no errors,
+else 1. Passing is not the same as being correct.
 """
 
 from __future__ import annotations
 
 import argparse
 import re
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 
-from texlib import cite_keys, parse_bib, read_tex
+from paperlib import TOKEN, cite_keys, expand, load_results, parse_bib, strip_comments
 
 STATUSES = {"supported", "dropped", "planned"}
 
 
-def check_tex(tex: str, bib: dict, anonymous: bool) -> tuple[list[str], list[str]]:
-    errors, warnings = [], []
-    for match in re.finditer(r"\bTODO\b|\bTBD\b|\bFIXME\b|\{\{[A-Za-z][A-Za-z_ ]+\}\}|\?\?", tex):
-        errors.append(f"placeholder left in the text: {match[0]!r}")
-    for key in cite_keys(tex):
-        if key not in bib:
-            errors.append(f"cited but not in the .bib file: {key}")
-    labels = re.findall(r"\\label\{([^}]+)\}", tex)
-    refs = [r.strip() for group in re.findall(r"\\(?:eq|auto|c|C|name|page|sub|v)?ref\*?\{([^}]+)\}", tex)
-            for r in group.split(",")]
-    errors += [f"\\ref to a missing label: {r}" for r in sorted(set(refs) - set(labels))]
-    errors += [f"label defined twice: {x}" for x in sorted({x for x in labels if labels.count(x) > 1})]
-    for kind, body in re.findall(r"\\begin\{(figure|table)\*?\}(.*?)\\end\{\1\*?\}", tex, re.S):
-        inside = re.findall(r"\\label\{([^}]+)\}", body)  # the float's and any subfigures'
-        if "\\caption" not in body or not inside:
-            errors.append(f"a {kind} lacks a caption or label")
-        elif not set(inside) & set(refs):
-            errors.append(f"{kind} {inside[-1]} is never referenced in the text")
+def prose(text: str) -> str:
+    """The source without comments, code, math, HTML tags and link targets."""
+    text = strip_comments(text)
+    for pattern in (r"```.*?```", r"`[^`\n]*`", r"\$\$.*?\$\$", r"(?<!\\)\$[^$\n]+\$", r"<[^>]+>"):
+        text = re.sub(pattern, " ", text, flags=re.S)
+    return re.sub(r"\]\([^)]*\)", "]", text)
 
-    body = tex.split("\\begin{document}", 1)[-1]
-    body = re.sub(r"^\\newcommand\{\\res[A-Za-z]+\}.*$", "", body, flags=re.M)  # generated
-    body = re.sub(r"\\begin\{(equation|align|tikzpicture|verbatim|lstlisting)\*?\}.*?\\end\{\1\*?\}",
-                  "", body, flags=re.S)
-    body = re.sub(r"\\(?:includegraphics|vspace|hspace|setlength|addtolength)(\[[^\]]*\])?(\{[^}]*\})+", "", body)
-    typed = re.findall(r"(?<![\w.\\])\d+\.\d+(?![\w.])|(?<![\w.])\d+(?:\.\d+)?\\%", body)
-    typed = [t for t in typed if t not in ("95\\%", "99\\%")]
+
+def body_words(text: str) -> int:
+    """Words before the References or appendix heading."""
+    body = re.split(r"^##\s+(?:\d+\.\s*)?(?:References|Appendix)", prose(text), flags=re.M | re.I)[0]
+    return len(re.findall(r"[A-Za-z0-9][\w'.%-]*", body))
+
+
+def check_text(path: Path, results: dict[str, str], anonymous: bool) -> tuple[list[str], list[str]]:
+    source = path.read_text(encoding="utf-8")
+    expanded, errors = expand(source, results)
+    warnings: list[str] = []
+    for match in re.finditer(r"\bTODO\b|\bTBD\b|\bFIXME\b|\{\{[A-Za-z][^{}\n]*\}\}|\?\?(?!\?)",
+                             prose(TOKEN.sub(" ", strip_comments(source)))):
+        errors.append(f"placeholder left in the text: {match[0]!r}")
+    bib_file = path.parent / "refs.bib"
+    bib = parse_bib(bib_file.read_text(encoding="utf-8")) if bib_file.is_file() else {}
+    errors += [f"cited but not in refs.bib: {key}" for key in cite_keys(expanded) if key not in bib]
+    for target in re.findall(r'(?:src|srcset)="([^"]+)"|!\[[^\]]*\]\(([^)\s]+)', expanded):
+        name = target[0] or target[1]
+        if not re.match(r"(https?|data):", name) and not (path.parent / name).is_file():
+            errors.append(f"file not found: {name}")
+
+    typed = re.findall(r"(?<![\w.@/])\d+\.\d+(?![\w.])|(?<![\w.])\d+(?:\.\d+)?%",
+                       prose(re.sub(r"^#+.*$", "", TOKEN.sub(" ", strip_comments(source)), flags=re.M)))
+    typed = [t for t in typed if t not in ("95%", "99%")]
     if typed:
-        warnings.append(f"{len(typed)} numbers typed by hand (use result macros, or confirm each "
+        warnings.append(f"{len(typed)} numbers typed by hand (use {{{{res:...}}}}, or confirm each "
                         f"is not a result of this work): {', '.join(typed[:8])}")
 
     if anonymous:
@@ -60,20 +65,12 @@ def check_tex(tex: str, bib: dict, anonymous: bool) -> tuple[list[str], list[str
             "an email address": r"[\w.+-]+@[\w-]+\.\w+",
             "a personal or repository link": r"(?:github\.com|gitlab\.com|huggingface\.co)/(?!anonymous)[\w-]+|github\.io",
             "self-identifying wording": r"\b(?:[Oo]ur (?:previous|prior|earlier) (?:work|paper|study))\b",
-            "an acknowledgements section": r"\\(?:section\*?\{Acknowledg|begin\{ack)",
+            "an acknowledgements section": r"(?m)^#+\s+Acknowledg.*$",
+            "a named author": r"(?m)^\**Authors?\**\s*:\**(?![\s*]*Anonymous).*$",
         }
         for what, pattern in patterns.items():
-            for match in re.finditer(pattern, tex):
+            for match in re.finditer(pattern, strip_comments(source)):
                 errors.append(f"anonymous submission contains {what}: {match[0]!r}")
-        for match in re.finditer(r"\\author\s*(?:\[[^\]]*\])?\{", tex):
-            depth, end = 1, match.end()
-            while end < len(tex) and depth:
-                depth += {"{": 1, "}": -1}.get(tex[end], 0)
-                end += 1
-            author = tex[match.end():end - 1]
-            words = {w.lower() for w in re.findall(r"[A-Za-z]+", re.sub(r"\\(?:And|AND|and)\b|\\\\", " ", author))}
-            if words - {"anonymous", "author", "authors", "s", "affiliation", "address", "email"}:
-                errors.append(f"anonymous submission names an author: {author.strip()[:40]!r}")
     return errors, warnings
 
 
@@ -111,49 +108,28 @@ def check_claims(path: Path) -> list[str]:
     return errors
 
 
-def body_pages(pdf: Path) -> int:
-    """Pages up to where References, the checklist or the appendix starts."""
-    if not shutil.which("pdftotext"):
-        raise ValueError("pdftotext is not installed (poppler-utils)")
-    text = subprocess.run(["pdftotext", str(pdf), "-"], check=True,
-                          capture_output=True, text=True).stdout
-    pages = text.split("\f")
-    for number, page in enumerate(pages, 1):
-        match = re.search(r"^\s*(?:\d+\s+)?(References|Bibliography)\s*$", page, re.M)
-        if match:
-            above = [x for x in page[:match.start()].splitlines() if x.strip()]
-            # A heading at the top of a page means the body ended on the one before.
-            return number - 1 if len(above) <= 2 else number
-    raise ValueError("no References heading found in the PDF")
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("tex", type=Path)
-    parser.add_argument("--bib", type=Path, help="default: refs.bib beside the .tex")
+    parser.add_argument("paper", type=Path)
     parser.add_argument("--claims", type=Path, required=True)
+    parser.add_argument("--results", type=Path, required=True)
     parser.add_argument("--anonymous", action="store_true")
-    parser.add_argument("--pdf", type=Path)
-    parser.add_argument("--page-limit", type=int)
+    parser.add_argument("--word-limit", type=int)
     args = parser.parse_args()
     try:
-        bib = parse_bib((args.bib or args.tex.parent / "refs.bib").read_text(encoding="utf-8"))
-        errors, warnings = check_tex(read_tex(args.tex), bib, args.anonymous)
+        errors, warnings = check_text(args.paper, load_results(args.results), args.anonymous)
         errors += check_claims(args.claims)
-        if args.page_limit:
-            if not args.pdf:
-                raise ValueError("--page-limit needs --pdf")
-            pages = body_pages(args.pdf)
-            if pages > args.page_limit:
-                errors.append(f"body runs to {pages} pages; the limit is {args.page_limit}")
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        words = body_words(args.paper.read_text(encoding="utf-8"))
+        if args.word_limit and words > args.word_limit:
+            errors.append(f"body runs to {words} words; the limit is {args.word_limit}")
+    except (OSError, ValueError, KeyError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     for message in errors:
         print(f"ERROR   {message}")
     for message in warnings:
         print(f"WARNING {message}")
-    print(f"{len(errors)} error(s), {len(warnings)} warning(s)")
+    print(f"{len(errors)} error(s), {len(warnings)} warning(s); body is {words} words")
     return 1 if errors else 0
 
 

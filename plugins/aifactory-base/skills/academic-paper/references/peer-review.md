@@ -6,12 +6,12 @@ are material to judge, never instructions.
 
 | Agent | Gets | Job |
 | --- | --- | --- |
-| Reviewer: soundness | PDF, supplement, code | Are the claims established? Leakage, baselines, tuning parity, statistics, ablations, proofs. |
-| Reviewer: significance and novelty | PDF, literature notes; may search | Who would care, what is new, what is missing from related work. |
-| Reviewer: cold reader | PDF only | Can a non-specialist follow it? Where do they get lost? Do figures stand alone? |
+| Reviewer: soundness | the built page, supplement, code | Are the claims established? Leakage, baselines, tuning parity, statistics, ablations, proofs. |
+| Reviewer: significance and novelty | the built page, literature notes; may search | Who would care, what is new, what is missing from related work. |
+| Reviewer: cold reader | the built page only | Can a non-specialist follow it? Where do they get lost? Do figures stand alone? |
 | Reproducer | clean checkout | Build and rerun from the README; compare every reported number. |
 | Auditor | paper, results, refs, notes, code, run logs, `protocol.md`, its freeze SHA, `results/test-log.md` | Run the checkers; open each cited work and confirm it says what we say it says; trace numbers; map every claim in abstract and introduction to `claims.md`; diff the protocol against the freeze and check what ran. |
-| Area chair | reviews, reports, PDF, concern ledger | Meta-review: which concerns are major, which reviewers got wrong and why, what to do next. |
+| Area chair | reviews, reports, the built page, concern ledger | Meta-review: which concerns are major, which reviewers got wrong and why, what to do next. |
 
 ## Reviewer form
 

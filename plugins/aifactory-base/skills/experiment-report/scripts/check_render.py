@@ -3,6 +3,8 @@
 
     python3 check_render.py reports/<slug>/report.md [--shots DIR] [--browser PATH]
 
+Given a built ``.html`` page instead, checks that page (all but the Markdown markup).
+
 Checks, for each mode: the report.md ``<picture>`` markup picks the right file;
 every figure loads and is visible in the HTML export; themed figures have a black
 (dark) or white (light) background; the dark page is pitch black; the toggle
@@ -72,8 +74,13 @@ def check(report: Path, shots: Path, browser_path: str | None) -> list[str]:
     from playwright.sync_api import sync_playwright
 
     report = report.resolve()
-    pictures = re.findall(r"<picture>.*?</picture>", report.read_text(encoding="utf-8"), flags=re.S)
-    page_html = render(report)
+    source = report.read_text(encoding="utf-8")
+    if report.suffix == ".html":
+        pictures, page_html = [], source
+        figures = len(re.findall(r'<img class="light"', source))
+    else:
+        pictures = re.findall(r"<picture>.*?</picture>", source, flags=re.S)
+        page_html, figures = render(report), len(pictures)
     shots.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
@@ -133,8 +140,8 @@ def check(report: Path, shots: Path, browser_path: str | None) -> list[str]:
             images = page.evaluate(PROBE)
             shown = [image for image in images if image["visible"]]
             themed = [image for image in shown if image["theme"]]
-            if len(themed) != len(pictures):
-                errors.append(f"{mode}: {len(themed)} of {len(pictures)} figures are visible")
+            if len(themed) != figures:
+                errors.append(f"{mode}: {len(themed)} of {figures} figures are visible")
             for image in shown:
                 label = f"{mode}: image '{image['name']}'"
                 if not image["loaded"]:

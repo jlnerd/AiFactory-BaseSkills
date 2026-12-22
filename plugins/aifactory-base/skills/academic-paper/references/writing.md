@@ -39,17 +39,28 @@ latest.
 - Short sentences; no vacuous intensifiers; mark opinion as opinion; no "novel"
   or "state of the art" that a table does not show.
 - Each caption states the takeaway and what the error bars are.
-- Figures are vector where possible, readable in greyscale and at print size.
-- Result numbers come from `results.tex` macros, so text and tables cannot drift:
+- Figures are SVG, readable in greyscale and at print size.
+- Result numbers are tokens, so text and tables cannot drift.
 
-```latex
-\input{results}
-Accuracy rose to \resMainAccuracy{} from \resMainBaseline{}.
-```
+## The source format
 
-A result file `results/main.json` defines them:
+Pandoc Markdown, built by `build_paper.py`:
 
-```json
-{"accuracy": {"value": 0.9783, "format": "{:.1%}"},
- "baseline": {"value": 0.97, "format": "{:.1%}"}}
+- `# Title`, then the podcast block, authors, `## Abstract`, numbered sections,
+  `## References` followed by `::: {#refs}` and `:::`, then any appendix.
+- Citations `[@key]` from `refs.bib`; math `$x$` and `$$...$$`.
+- A result is `{{res:main.accuracy}}`, from `results/main.json`:
+  `{"accuracy": {"value": 0.9783, "format": "{:.1%}"}}`.
+- A figure or table is defined by `{{def:fig:name}}` in its caption and referred
+  to as `Figure {{fig:name}}` (`tab`, `eq` likewise). Numbers are filled in order.
+- Figures use experiment-report's `<picture>` markup, so they follow the theme:
+
+```markdown
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="figures/gain-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="figures/gain-dark.svg">
+  <img alt="Accuracy gain of each method with its interval" src="figures/gain-dark.svg">
+</picture>
+
+**Figure {{def:fig:gain}}.** What the figure shows, and what the bars are.
 ```

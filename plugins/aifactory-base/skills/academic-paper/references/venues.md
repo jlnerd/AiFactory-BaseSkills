@@ -3,6 +3,11 @@
 Read on 2026-12-22. **Re-read the venue's current instructions at charting** and
 write the limits you find into `protocol.md`. The 2026 cycles below have closed.
 
+The venue guides content, structure and length. The skill ships HTML; a venue's
+required template matters only when the user submits (convert then). For a page
+limit, set `--word-limit` from it (roughly 600 words a page with figures is a
+working estimate, not a rule of any venue).
+
 | Venue | Body limit at submission | Review | Template |
 | --- | --- | --- | --- |
 | [NeurIPS 2026](https://neurips.cc/Conferences/2026/MainTrackHandbook) | 9 pages with figures and tables; references, appendices and the mandatory checklist extra | double-blind | [zip](https://media.neurips.cc/Conferences/NeurIPS2026/Formatting_Instructions_For_NeurIPS_2026.zip) |
