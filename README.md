@@ -8,7 +8,7 @@ Core [Claude Code](https://code.claude.com) skills for running an **AI software 
 
 This repository is a Claude Code **plugin marketplace**. It currently publishes one plugin, `aifactory-base`, which will hold the base skills that every factory project shares.
 
-> **Status:** early. The marketplace and plugin are in place, and the first skills, `plan-through-questioning`, `big-plan`, `run-multi-phase-issue`, `run-single-phase-issue`, `performance-review-and-fix`, `integrate-learnings` and `wayfinder`, have been added.
+> **Status:** early. The marketplace and plugin are in place, and the first skills, `plan-through-questioning`, `big-plan`, `run-multi-phase-issue`, `run-single-phase-issue`, `performance-review-and-fix`, `integrate-learnings`, `wayfinder` and `experiment-report`, have been added.
 
 ## Install
 
@@ -36,6 +36,7 @@ Once installed, skills are namespaced by the plugin, for example `/aifactory-bas
 - `performance-review-and-fix`: profiles code to find bottlenecks, then fixes them in a test-guarded, measured loop to cut CPU/wall time, memory, I/O, and build or bundle cost.
 - `integrate-learnings`: folds session learnings into `CLAUDE.md` and `.claude/rules/`, then compacts the instruction corpus under a token budget (default 20K) by moving detail into docs behind pointers. Use after a merged PR or a corrected session.
 - `wayfinder`: charts an effort too big for one session as a prioritized map of `[wayfinder:{type}:{map}:P{n}]` tickets on GitHub, resolves decision tickets by questioning, runs implement tickets through `run-multi-phase-issue` (follow-ups through `run-single-phase-issue`), then loops whole-map QA until it passes. UI looks are settled by choosing among rendered mockups before any UI is built. Each ticket runs in a fresh context (a sub-agent, or a separate session for implement tickets). Manual-invoke only; adapted from Matt Pocock's [wayfinder](https://github.com/mattpocock/skills) (MIT); see [NOTICE.md](plugins/aifactory-base/NOTICE.md).
+- `experiment-report`: writes a machine learning experiment up as a Markdown report with light and dark figures and sound statistics, then has independent sub-agents review the first draft. Use it to write up or review an experiment, benchmark or ablation.
 
 ## Repository layout
 
