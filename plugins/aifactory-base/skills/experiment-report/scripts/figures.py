@@ -1,4 +1,4 @@
-"""Publication-quality figures rendered twice, for light and dark readers.
+"""Publication-quality figures rendered twice: pitch black (the default) and light.
 
 Each figure is drawn once per theme and saved as SVG (for the report) and PNG
 (so a reviewer can look at it). Import from your report's figure script:
@@ -7,7 +7,7 @@ Each figure is drawn once per theme and saved as SVG (for the report) and PNG
     from figures import save_themed, interval_plot
 
 Palette: fixed categorical order, checked for colour-vision deficiency on
-white (#ffffff) and GitHub dark (#0d1117). The first three colours are safe in
+white (#ffffff) and pitch black (#000000). The first three colours are safe in
 any pairing; with more series, markers and line styles carry identity too.
 Some light-mode colours are under 3:1 contrast, so keep direct labels and ship
 the data table (``data=``).
@@ -48,7 +48,7 @@ LIGHT = Theme(
     ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"),
 )
 DARK = Theme(
-    "dark", "#0d1117", "#efefef", "#9c9c9c", "#303030", "#474747",
+    "dark", "#000000", "#efefef", "#9c9c9c", "#262626", "#474747",
     ("#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"),
 )
 THEMES = (LIGHT, DARK)
@@ -86,12 +86,13 @@ def _rc(theme: Theme, salt: str) -> dict:
 
 
 def picture_snippet(name: str, alt: str, figures_dir: str = "figures") -> str:
-    """Markdown/HTML that shows the dark SVG to dark-mode readers, else light."""
+    """Markdown/HTML showing the light SVG to light-mode readers, else the dark one."""
     alt = alt.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
     return (
         "<picture>\n"
+        f'  <source media="(prefers-color-scheme: light)" srcset="{figures_dir}/{name}-light.svg">\n'
         f'  <source media="(prefers-color-scheme: dark)" srcset="{figures_dir}/{name}-dark.svg">\n'
-        f'  <img alt="{alt}" src="{figures_dir}/{name}-light.svg">\n'
+        f'  <img alt="{alt}" src="{figures_dir}/{name}-dark.svg">\n'
         "</picture>"
     )
 

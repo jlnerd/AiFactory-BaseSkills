@@ -58,6 +58,8 @@ After Rougier, Droettboom and Bourne (2014):
   for `points`) and count them against n.
 - Draw the interval the conclusion rests on as the prominent one. Put a
   narrower, less valid one in a table, if anywhere.
+- Dark (pitch black, `#000000`) is the default version; light is the alternate.
+  A figure not made with `figures.py` needs both versions too.
 - Export vector (SVG) plus the data as CSV. Never hand-edit a figure or a number.
 - A figure from someone else needs permission and attribution.
 
@@ -66,6 +68,7 @@ to each value, baseline first. Bold only if the caption says what bold means.
 
 ## Look before shipping
 
-Open both PNGs of every figure and check: no clipped or colliding text, legend
+Run `scripts/check_render.py` and open the dark and light screenshot of every
+figure, including hand-made ones. Check: no clipped or colliding text, legend
 not over data, readable at half size (phone), dark version as legible as light,
 and the plot shows what the caption says.

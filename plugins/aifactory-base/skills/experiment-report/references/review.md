@@ -60,7 +60,9 @@ Fill the angle brackets. Append the **shared rules** to each prompt.
 **3. Figures and presentation reviewer** (`figures`)
 
 > Review <report.md> for presentation, against <skill>/references/figures.md and
-> writing-guide.md. Open every PNG in <figures dir>, light and dark. Check the
+> writing-guide.md. Run <skill>/scripts/check_render.py <report.md> --shots
+> <a scratch folder> and open every figure and page screenshot, dark and light;
+> if it cannot run, say so. Check the
 > figures against their CSVs and captions, legibility, misleading axes, missing
 > uncertainty or units, colour-only encoding, structure, and undefined terms.
 

@@ -3,8 +3,9 @@
 
     python3 render_html.py reports/<slug>/report.md [-o report.html]
 
-Needs ``markdown-it-py``. The page follows the OS theme and has a toggle that
-also swaps the figures. Local figures are inlined. Mermaid diagrams, if any,
+Needs ``markdown-it-py``. The page is pitch black by default, with a button that
+switches to light mode and back, swapping the figures too. Printing uses light.
+Local figures are inlined. Mermaid diagrams, if any,
 load a version-pinned script from jsDelivr (the only network use).
 """
 
@@ -20,11 +21,10 @@ from pathlib import Path
 
 MERMAID = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"
 
-_DARK = """--bg:#0d1117;--ink:#efefef;--muted:#9c9c9c;--line:#303030;--soft:#161b22;--link:#6cb0ff;color-scheme:dark"""
+_LIGHT = "--bg:#fff;--ink:#191919;--muted:#666;--line:#e3e3e3;--soft:#f6f7f8;--link:#1b64be;color-scheme:light"
 CSS = f"""
-:root{{--bg:#fff;--ink:#191919;--muted:#666;--line:#e3e3e3;--soft:#f6f7f8;--link:#1b64be;color-scheme:light}}
-@media (prefers-color-scheme:dark){{:root:not([data-theme=light]){{{_DARK}}}}}
-:root[data-theme=dark]{{{_DARK}}}
+:root{{--bg:#000;--ink:#efefef;--muted:#9c9c9c;--line:#262626;--soft:#0f0f0f;--link:#6cb0ff;color-scheme:dark}}
+:root[data-theme=light]{{{_LIGHT}}}
 body{{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}}
 main{{max-width:46rem;margin:0 auto;padding:3rem 16px 5rem}}
 h1,h2,h3{{line-height:1.25;margin:2em 0 .6em}} h1{{margin-top:0}} h2{{border-bottom:1px solid var(--line);padding-bottom:.25em}}
@@ -34,14 +34,23 @@ th,td{{border-bottom:1px solid var(--line);padding:.35em .7em;text-align:left}}
 pre{{background:var(--soft);padding:12px;border-radius:6px;overflow-x:auto}} code{{font-size:.9em}}
 blockquote{{margin:1em 0;padding:.2em 1em;border-left:3px solid var(--line);color:var(--muted)}}
 button{{position:fixed;top:10px;right:10px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}}
-img.dark{{display:none}}
-@media (prefers-color-scheme:dark){{:root:not([data-theme=light]) img.dark{{display:inline}} :root:not([data-theme=light]) img.light{{display:none}}}}
-:root[data-theme=dark] img.dark{{display:inline}} :root[data-theme=dark] img.light{{display:none}}
-@media print{{button{{display:none}}}}
+img.light{{display:none}} :root[data-theme=light] img.light{{display:inline}} :root[data-theme=light] img.dark{{display:none}}
+@media print{{:root,:root[data-theme]{{{_LIGHT}}} img.light,:root[data-theme] img.light{{display:inline}} img.dark,:root[data-theme] img.dark{{display:none}} button{{display:none}}}}
 """
 
 TOGGLE = """
-<button type="button" onclick="(function(r){var d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark'})(document.documentElement)">Light / dark</button>
+<button type="button" id="theme" onclick="(function(r){r.dataset.theme=r.dataset.theme==='light'?'dark':'light';window.dispatchEvent(new Event('themechange'))})(document.documentElement)">Light / dark</button>
+"""
+
+DIAGRAMS = """
+(function(){var nodes=document.querySelectorAll('.mermaid');nodes.forEach(function(n){n.dataset.src=n.textContent});
+var queue=Promise.resolve();
+function paint(){var theme=document.documentElement.dataset.theme;
+nodes.forEach(function(n){n.removeAttribute('data-processed');n.textContent=n.dataset.src});
+mermaid.initialize({startOnLoad:false,theme:theme==='light'?'default':'dark'});
+return mermaid.run({nodes:nodes}).then(function(){nodes.forEach(function(n){n.dataset.drawn=theme})})}
+function draw(){queue=queue.then(paint).catch(console.error)}
+addEventListener('themechange',draw);draw()})()
 """
 
 
@@ -64,8 +73,9 @@ def render(source: Path) -> str:
 
     def themed(match: re.Match) -> str:
         block = match[0]
-        dark = re.search(r'<source[^>]*srcset="([^"]+)"', block)
-        light = re.search(r'<img[^>]*\bsrc="([^"]+)"', block)
+        dark = re.search(r'<source[^>]*prefers-color-scheme:\s*dark[^>]*srcset="([^"]+)"', block)
+        light = (re.search(r'<source[^>]*prefers-color-scheme:\s*light[^>]*srcset="([^"]+)"', block)
+                 or re.search(r'<img[^>]*\bsrc="([^"]+)"', block))
         alt = re.search(r'<img[^>]*\balt="([^"]*)"', block)
         if not (dark and light):
             return block
@@ -82,11 +92,10 @@ def render(source: Path) -> str:
     body, diagrams = re.subn(r'<pre><code class="language-mermaid">(.*?)</code></pre>',
                              r'<pre class="mermaid">\1</pre>', body, flags=re.S)
     if diagrams:
-        script = (f'<script src="{MERMAID}"></script><script>mermaid.initialize({{startOnLoad:true,'
-                  "theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'})</script>")
+        script = f'<script src="{MERMAID}"></script><script>{DIAGRAMS}</script>'
 
     title = re.search(r"^#\s+(.+)$", text, flags=re.M)
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+    return ('<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             f"<title>{html.escape(title[1] if title else source.stem)}</title><style>{CSS}</style></head>"
             f"<body>{TOGGLE}<main>{body}</main>{script}</body></html>\n")

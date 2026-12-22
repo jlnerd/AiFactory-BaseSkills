@@ -75,16 +75,19 @@ def check(path: Path, draft: bool = False) -> tuple[list[str], list[str]]:
     pictures = list(re.finditer(r"<picture>.*?</picture>", text, flags=re.S))
     for match in pictures:
         block, line = match[0], _line(text, match.start())
-        source = re.search(r'<source[^>]*prefers-color-scheme:\s*dark[^>]*srcset="([^"]+)"', block)
+        sources = dict((mode, src) for mode, src in re.findall(
+            r'<source[^>]*prefers-color-scheme:\s*(light|dark)[^>]*srcset="([^"]+)"', block))
         image = re.search(r'<img[^>]*\bsrc="([^"]+)"', block)
         alt = re.search(r'<img[^>]*\balt="([^"]*)"', block)
-        if not source or not image:
-            errors.append(f"line {line}: <picture> needs a dark <source> and a light <img>")
+        if set(sources) != {"light", "dark"} or not image:
+            errors.append(f"line {line}: <picture> needs a light <source>, a dark <source> and an <img>")
             continue
-        check_target(source[1], match.start())
-        check_target(image[1], match.start())
-        if source[1] == image[1]:
+        for target in (sources["light"], sources["dark"], image[1]):
+            check_target(target, match.start())
+        if sources["light"] == sources["dark"]:
             errors.append(f"line {line}: light and dark figures are the same file")
+        if image[1] != sources["dark"]:
+            errors.append(f"line {line}: dark is the default, so <img> must use the dark figure")
         if not alt or len(alt[1].split()) < 5:
             errors.append(f"line {line}: alt text must say what the figure shows (5+ words)")
 
