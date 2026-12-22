@@ -1,10 +1,10 @@
 # {{Title: the finding or the question, not "Experiment 3"}}
 
-| | |
+| Field | Value |
 |---|---|
 | Authors | {{names}} |
 | Date | {{YYYY-MM-DD}} |
-| Status | {{draft / reviewed / final}} |
+| Status | {{draft / reviewed / reviewed, fixes unconfirmed / final}} |
 | Code | {{repository and commit SHA, or "not recorded" with file hashes}} |
 
 ## Summary
@@ -69,7 +69,9 @@ what to look at, what it shows, how much. No causes here. -->
 
 **Figure 1.** {{Takeaway sentence. Then: what the marks and intervals are, n, metric and direction.}} Data: [CSV](figures/{{name}}.csv).
 
-**Table 2.** {{Primary results. Mean and 95% confidence interval over n runs.}}
+**Table 2.** {{Primary results. Mean and 95% confidence interval over n runs, the
+interval method named (corrected for repeated splits). Compare methods with
+Table 3, not by whether these intervals overlap.}}
 
 | Method | {{metric}} | 95% CI | n | Trials | Compute per run, incl. tuning |
 |---|---|---|---|---|---|
@@ -81,9 +83,12 @@ if they bear on the decision, or say they were not measured. -->
 
 **Table 3.** {{Primary comparison: paired difference from the baseline, with the interval method named.}}
 
-| Comparison | Difference | 95% CI | Runs won / tied / lost |
-|---|---|---|---|
-| {{proposed minus baseline}} | | | |
+| Comparison | Difference | 95% CI | p (adjusted, or "unadjusted") | Runs won / tied / lost |
+|---|---|---|---|---|
+| {{proposed minus baseline}} | | | | |
+
+<!-- Analyses added after seeing results (including reviewer probes) go here,
+under "### Exploratory checks", labelled, and never as the headline. -->
 
 ## 7. Analysis
 

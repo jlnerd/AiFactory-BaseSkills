@@ -10,6 +10,8 @@
 
 ```python
 # figures.py and stats.py are copied next to this script, so it reruns anywhere.
+import sys
+sys.dont_write_bytecode = True  # keep __pycache__ out of the report folder
 from figures import save_themed, interval_plot, line_plot, picture_snippet
 
 save_themed(

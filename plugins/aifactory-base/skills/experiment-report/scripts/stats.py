@@ -92,6 +92,31 @@ def corrected_resampled_interval(
     return mean, mean - half, mean + half
 
 
+def _t_two_sided_p(t: float, df: int) -> float:
+    """Two-sided Student t p-value: with x = sqrt(df) tan(a), the density is cos(a)^(df-1)."""
+    def area(low: float) -> float:
+        angle = np.linspace(low, math.pi / 2, 20_001)
+        y = np.cos(angle) ** (df - 1)
+        return float((y[1:] + y[:-1]).sum() * (angle[1] - angle[0]) / 2)
+
+    return area(math.atan(abs(t) / math.sqrt(df))) / area(0.0)
+
+
+def corrected_resampled_test(differences: Sequence[float], n_train: int, n_test: int) -> float:
+    """Two-sided p-value for a mean paired difference over repeated random splits.
+
+    Same correction as ``corrected_resampled_interval``, with n - 1 degrees of freedom.
+    """
+    data = _array(differences)
+    if n_train <= 0 or n_test <= 0:
+        raise ValueError("n_train and n_test must be positive")
+    mean = float(data.mean())
+    error = math.sqrt(float(data.var(ddof=1)) * (1 / data.size + n_test / n_train))
+    if error == 0:
+        return 1.0 if mean == 0 else 0.0
+    return _t_two_sided_p(mean / error, data.size - 1)
+
+
 def sign_flip_test(a: Sequence[float], b: Sequence[float], *, n_perm: int = 20_000, seed: int = 0) -> float:
     """Two-sided paired permutation p-value for the mean difference.
 

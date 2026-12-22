@@ -35,7 +35,8 @@ assume independence, so their intervals are too narrow and their p-values too
 small. Use `corrected_resampled_interval(differences, n_train, n_test)`, which
 applies Nadeau and Bengio's correction (Machine Learning 52, 2003; formula taken
 from the [correctR vignette](https://cran.r-project.org/web/packages/correctR/vignettes/correctR.html),
-the paper itself was not opened), and say that you did. Runs that differ only in
+the paper itself was not opened), and say that you did. For a p-value use
+`corrected_resampled_test`, then `holm` across comparisons. Runs that differ only in
 seed on a fixed split do not need it, but then say the claim is about that split.
 
 ## How many runs

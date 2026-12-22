@@ -66,7 +66,8 @@ Copy this checklist and tick it off.
    required. Verify each finding, fix or rebut it, and record it in
    `reviews/review-log.md`.
 8. **Deliver.** Rerun `make_figures.py` and `check_report.py`. Optionally
-   `python3 scripts/render_html.py <report.md>`. Tell the user the answer, the
+   `python3 scripts/render_html.py <report.md>` (figures are inlined; links to
+   data files stay relative, so keep the HTML in the report folder). Tell the user the answer, the
    main caveats, what reviewers found, and what remains open.
 
 ## Dependencies
