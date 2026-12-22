@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "style": "stage",
+  "colors": {"bg": "#1d1145", "fg": "#ffffff", "muted": "#c9bdf5", "accent": "#5ee6c5", "panel": "#2d1d63", "line": "#4b388f"},
+  "fonts": {"head": "inter", "body": "inter"},
+  "headline": "solid",
+  "audience": "",
+  "arc": "claim-and-proof",
+  "narration": {"engine": "kokoro", "voice": "af_heart"},
+  "pronounce": {},
+  "publish": {"public_ok": false, "path": "docs/public/presentations"}
+}

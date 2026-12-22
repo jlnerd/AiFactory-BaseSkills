@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "style": "lab-bench",
+  "colors": {"bg": "#0f1720", "fg": "#e6edf3", "muted": "#93a4b5", "accent": "#ffb000", "panel": "#182431", "line": "#2b3b4d"},
+  "fonts": {"head": "mono", "body": "sans"},
+  "headline": "solid",
+  "audience": "",
+  "arc": "claim-and-proof",
+  "narration": {"engine": "kokoro", "voice": "af_heart"},
+  "pronounce": {},
+  "publish": {"public_ok": false, "path": "docs/public/presentations"}
+}

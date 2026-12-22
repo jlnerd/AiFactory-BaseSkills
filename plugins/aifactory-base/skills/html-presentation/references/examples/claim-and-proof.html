@@ -1,0 +1,62 @@
+<!-- Example of the claim-and-proof arc (references/arc-claim-and-proof.md), telling one real talk about VCSELSim.
+     Copy the structure, never the numbers. Figures and clips are placeholders here. -->
+<script type="application/json" id="deck-meta">{"title": "VCSELSim shows which layer costs a laser its light", "arc": "claim-and-proof", "pronounce": {"VCSELSim": "Vixel Sim", "VCSEL": "vixel", "GitHub": "Git Hub"}}</script>
+
+<section class="t-title" data-title="VCSELSim shows which layer costs a laser its light">
+  <p class="kicker">VCSELSim</p>
+  <h1>VCSELSim shows which layer costs a laser its light</h1>
+  <ol class="road"><li class="at" data-at="1">Find the loss</li><li class="at" data-at="2">Test a fix</li><li class="at" data-at="3">Check the model</li></ol>
+  <aside class="notes">VCSELSim is an open-source simulator that shows which layer costs a laser its light. First, we'll find the loss in a real design. Then we'll test a fix. And then we'll check whether you should believe any of it.</aside>
+</section>
+
+<section class="t-evidence" data-title="A VCSEL is a cavity under a micron long between two mirrors">
+  <h2>A VCSEL is a cavity under a micron long between two mirrors</h2>
+  <div class="ph">diagram: mirrors, quantum wells, contact and the computed light field</div>
+  <aside class="notes">First, the parts. A VCSEL is a very short laser cavity, under one micron, between two mirrors. The white line is the light inside it, computed by VCSELSim. Remember two layers: the quantum wells, in blue, which make the light, and the electrical contact, in orange.</aside>
+</section>
+
+<section class="t-evidence" data-title="One 46 nm contact takes 77% of the internal loss">
+  <h2>One 46 nm contact takes 77% of the internal loss</h2>
+  <div class="ph">bar chart: loss by layer, computed by the tool</div>
+  <p class="read at" data-at="1">29.8 of the 38.7 per cm lost inside the cavity is in the contact.</p>
+  <aside class="notes">That contact is the problem. It's only forty six nanometres thick, but it takes twenty nine point eight of the thirty eight point seven per centimetre lost inside. That's seventy seven percent. The thesis this design comes from put it at about seventy four.</aside>
+</section>
+
+<section class="t-evidence" data-title="A tunnel junction cuts the gain needed almost four times">
+  <h2>A tunnel junction cuts the gain needed almost four times</h2>
+  <div class="ph">bar chart: loss by layer, computed by the tool</div>
+  <aside class="notes">So change the contact. With a tunnel junction instead, contact loss falls to one point two, and the gain needed to start falls from thirty nine point five to ten point four. What's left is mostly the semiconductor itself.</aside>
+</section>
+
+<section class="t-demo" data-title="You can test that idea yourself, one layer at a time">
+  <h2>You can test that idea yourself, one layer at a time</h2>
+  <div class="ph">demo clip: media/edit.mp4 (record_demo.cjs)</div>
+  <aside class="notes">You can test that kind of idea by hand. Here I set the contact's absorption to zero. The app solves the cavity again, and internal loss drops from thirty eight point seven to eight point nine. Same answer, reached a different way.</aside>
+</section>
+
+<section class="t-evidence" data-title="Fewer mirror pairs let more light out, as the thesis found">
+  <h2>Fewer mirror pairs let more light out, as the thesis found</h2>
+  <div class="ph">line chart: efficiency against mirror pairs, published values circled</div>
+  <aside class="notes">Is the model right? Sweep the output mirror from eight pairs to fourteen, and efficiency falls from nineteen point three percent to under one, passing close to both values the thesis reports, circled in orange.</aside>
+</section>
+
+<section class="t-evidence" data-title="All ten benchmarks are inside tolerance, but one is 26% low">
+  <h2>All ten benchmarks are inside tolerance, but one is 26% low</h2>
+  <div class="ph">dot plot: each benchmark error against its tolerance</div>
+  <aside class="notes">Across ten benchmarks, every one is inside its tolerance. But look at the orange dot. The tunnel junction threshold is twenty six percent low, most likely because the material absorption is an assumption.</aside>
+</section>
+
+<section class="t-table" data-title="Trust it for optics, not yet for threshold current">
+  <h2>Trust it for optics, not yet for threshold current</h2>
+  <div class="split"><div><b>Checked</b><ul><li>Where the light sits</li><li>Where it is lost</li><li>How mirrors trade off</li></ul></div>
+  <div class="at" data-at="1"><b>Not yet</b><ul><li>Threshold current</li><li>Measured power curves</li><li>Heating in the longest cavity</li></ul></div>
+  </div>
+  <aside class="notes">So trust it for optics: where the light sits, where it's lost, and how the mirrors trade off. Don't yet trust it for threshold current from first principles, for measured power curves, or for heating in the longest cavity.</aside>
+</section>
+
+<section class="t-close" data-title="Find your own costly layer with one command">
+  <h2>Find your own costly layer with one command</h2>
+  <pre>vcselsim run cavity my_device.usda</pre>
+  <p class="lede at" data-at="1">github.com/jlnerd/VCSELSim</p>
+  <aside class="notes">We found the loss, tested a fix, and checked the model. Now find the costly layer in your own design. It takes one command.</aside>
+</section>
