@@ -22,6 +22,6 @@ This rule applies in every one of John's repositories. When GitHub Actions can't
 ## Afterwards
 
 - Say in the reply that the pull request was admin-merged past a billing block, and that John can lift the block in GitHub Settings > Billing & plans.
-- Make sure the repository has an open `follow-up` issue to re-run its CI on `main` once billing is fixed, titled `[Follow-up:#<number>] Re-run CI on main after the billing block`. If one is already open, comment on it with a link to the newly merged pull request instead of filing another.
+- Don't file a "re-run CI" follow-up issue: `no-ci-followups.md` says CI runs are owned by the weekly `ci-health` routine. Say "not run in CI" in the pull request instead.
 
 The admin bypass is for billing blocks only. Never use it to get past a failing test, a requested review, a merge conflict or any other rule.
