@@ -15,6 +15,10 @@ This rule applies in every one of John's repositories. When a change lands on `m
 - File each issue in the repository it belongs to, which may be one of John's other repos, not just the one you are working in. In the body, link the pull request or commit it came from, and the issue that pull request closed, if any.
 - If a repository has no commits yet or you can't reach it, say so and ask John where the item should go.
 
+## Not Everything Is a Follow-Up
+
+Don't file items whose only step is running CI, and consolidate "not compiled locally" items into one issue per pull request. See `no-ci-followups.md`.
+
 ## Content
 
 - Keep issues short and actionable: what's left, why it matters, and where to start.
