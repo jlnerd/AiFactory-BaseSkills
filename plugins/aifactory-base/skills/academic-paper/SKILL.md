@@ -1,6 +1,6 @@
 ---
 name: academic-paper
-description: Take a research idea to a submission-ready academic paper (NeurIPS, ICML, ICLR style, or a journal such as Nature or Science) by wrapping the wayfinder skill - a charted map, default research rounds, a frozen protocol, experiments with their own reports, the written paper, then simulated peer review and reproduction looped with fixes until it holds up. Ships the paper as one HTML page with a podcast at the top, exportable to PDF. Use when the user asks for an academic, conference or journal paper. Runs for a long time and, like wayfinder, merges to the default branch without asking after the user's one go.
+description: Take a research idea to a submission-ready academic paper (NeurIPS, ICML, ICLR style, or a journal such as Nature or Science) by wrapping the wayfinder skill - a charted map, default research rounds, a frozen protocol, experiments with their own reports, the written paper, then simulated peer review and reproduction looped with fixes until it holds up. Ships the paper as one HTML page with a podcast at the top, exportable to PDF. Also covers research-review papers (a sourced literature or evidence synthesis with no experiments) through references/review-paper.md. Use when the user asks for an academic, conference or journal paper, or for research that reads like full academic papers. Runs for a long time and, like wayfinder, merges to the default branch without asking after the user's one go.
 argument-hint: "[research idea | map issue number or URL] [owner/repo] [venue]"
 disable-model-invocation: true
 ---
@@ -33,6 +33,19 @@ from producing a false paper ([references/integrity.md](references/integrity.md)
 - **The authors are people.** The user decides the author list, submits the paper
   and answers for it. Never submit, post a preprint or contact anyone.
 - Unpublished research is private. See "Where it lives".
+
+## Two kinds of paper
+
+- **Empirical** (experiments, a frozen protocol, results): everything below.
+- **Research review** (a literature or evidence synthesis that runs no
+  experiments: history, policy, background research for a book or product, a
+  state-of-the-field essay): the user asks for "full academic papers" or "more
+  depth" on a topic. Follow [references/review-paper.md](references/review-paper.md)
+  instead of sections 3 and 5. It keeps the rules above, the research rounds, the
+  writing method and an independent review, drops the protocol and experiments,
+  and writes into the host repository's own layout (often a docs site) rather
+  than the folder below. It does not need a wayfinder map unless the user asks
+  for one; a batch of papers is run as waves of agents under one brief.
 
 ## The paper folder
 
