@@ -34,7 +34,11 @@ audio/out/                  # recordings; keep this out of git on the main branc
 
 2. If there are speaking characters, give each main one a voice of its own and render a short scene
    with all of them together. Change any two that are hard to tell apart.
-3. Save the choices in `audio/cast.yml`:
+3. **Compare each character with the narrator**, saying the same line, and have the user listen. A
+   different voice name isn't enough: two Kokoro voices that start with the same two letters share
+   accent and sex, and listeners take them for one. Pick another, unless the user has heard both and
+   wants it. `status` warns about these pairs.
+4. Save the choices in `audio/cast.yml`:
 
    ```yaml
    engine: kokoro
@@ -89,6 +93,19 @@ exists. In a new cloud session it is gone, so the chapter is voiced again.
 
 `audiobook.py status` lists every chapter that is missing or out of date. A chapter is out of date
 when its text, its script, or a voice or pronunciation **it uses** has changed.
+
+## Keep every published chapter in the same voices
+
+`audio/out/` is empty in a new session, so plain `status` can't see what listeners hear. Before and
+after publishing, check the published recordings themselves (each `.mp3` with its `.json`):
+
+```bash
+uv run <skill>/scripts/audiobook.py status --recordings <published audio folder>
+```
+
+**Don't publish while any chapter or the title page shows a changed cast.** A changed voice means
+re-recording every chapter that uses it, in the same publish. Put a new chapter's recording into the
+folder first, then run the check.
 
 ## The title page
 

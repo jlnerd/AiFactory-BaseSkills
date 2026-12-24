@@ -9,6 +9,7 @@
     uv run audiobook.py check   audio/scripts/01-start.md               # validate, no speech
     uv run audiobook.py render  audio/scripts/01-start.md               # -> audio/out/01-start.mp3
     uv run audiobook.py status                                          # what is missing or stale
+    uv run audiobook.py status --recordings site/audio                  # check published recordings
     uv run audiobook.py combine --format m4b                            # one file for the whole book
 
 Run it from the repository's root. --chapters and --audio say where the text and the audio files
@@ -126,6 +127,16 @@ def load_cast(path: Path) -> Cast:
     voices.setdefault("Minor", narrator if minor == "narrator" else entry("minor", minor))
     pronounce = {str(k): str(v) for k, v in (data.get("pronounce") or {}).items()}
     return Cast(engine, str(data.get("model", "")), voices, pronounce)
+
+
+def alike(cast: Cast) -> list[str]:
+    """Characters a listener may take for the narrator. Kokoro names start with accent and sex."""
+    if cast.engine != "kokoro":
+        return []
+    narrator = cast.voices["Narrator"].voice
+    return sorted({f"{v.name} ({v.voice}) has the same accent and sex as the narrator ({narrator})"
+                   for v in cast.voices.values()
+                   if v.voice != narrator and v.voice[:2] == narrator[:2]})
 
 
 # --- the narration script ----------------------------------------------------------
@@ -295,14 +306,16 @@ def render(book: Book, path: Path, cast: Cast, synth=None) -> Path:
     return target
 
 
-def survey(book: Book, cast: Cast) -> list[tuple[str, str, dict]]:
+def survey(book: Book, cast: Cast,
+           recordings: Path | None = None) -> list[tuple[str, str, dict]]:
     """(chapter, problem or "", recording) for every chapter, in order."""
     rows = []
     # The title page is narrated from back-cover.md, beside the audio folder, and comes first.
     front = book.audio.parent / "back-cover.md"
-    chapters = sorted(book.chapters.glob("*.md"))
+    # A site's index.md is its contents page, not a chapter.
+    chapters = sorted(p for p in book.chapters.glob("*.md") if p.stem != "index")
     for chapter in [front, *chapters] if chapters and (book.root / front).is_file() else chapters:
-        record = book.out / f"{chapter.stem}.json"
+        record = (recordings or book.out) / f"{chapter.stem}.json"
         if not record.is_file() or not record.with_suffix(".mp3").is_file():
             rows.append((chapter.stem, "not recorded", {}))
             continue
@@ -382,7 +395,10 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("check", "render"):
         sub.add_parser(name).add_argument("script", type=Path)
-    sub.add_parser("status")
+    status = sub.add_parser("status")
+    status.add_argument("--recordings", type=Path,
+                        help="check these recordings, such as a published audio/ folder, "
+                             "instead of <audio>/out")
     join = sub.add_parser("combine")
     join.add_argument("--format", choices=("m4b", "mp3"), default="m4b")
     join.add_argument("--title")
@@ -406,7 +422,11 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "render":
             render(book, args.script, cast)
         elif args.command == "status":
-            rows = survey(book, cast)
+            for warning in alike(cast):
+                print(f"warning: {warning}", file=sys.stderr)
+            if args.recordings and not args.recordings.is_dir():
+                raise ScriptError(f"{args.recordings} is not a folder")
+            rows = survey(book, cast, args.recordings)
             for name, problem, data in rows:
                 print(f"{name}: {problem or 'ready, ' + podcast.stamp(data['seconds'])}")
             return int(any(problem for _, problem, _ in rows))
