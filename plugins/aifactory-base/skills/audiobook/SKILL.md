@@ -90,6 +90,10 @@ exists. In a new cloud session it is gone, so the chapter is voiced again.
 `audiobook.py status` lists every chapter that is missing or out of date. A chapter is out of date
 when its text, its script, or a voice or pronunciation **it uses** has changed.
 
+## The title page
+
+A book's title page is read aloud too, with a player on it like a chapter's. Its text is `back-cover.md`, beside the audio folder: the title, "by <author>" and the back cover. Write `audio/scripts/back-cover.md` with that file as its `source`, narrator only, and render it. `status` lists it first, and `combine` opens the book with it. Re-record it whenever the text changes.
+
 ## Combine: one file for the whole book
 
 Only when the user asks:

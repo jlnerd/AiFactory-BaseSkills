@@ -142,5 +142,12 @@ class AudiobookTest(unittest.TestCase):
         self.assertEqual("", problems[1])
 
 
+    def test_title_page_comes_first_in_status(self):
+        self.write("back-cover.md", "# The Door\n\nWho is there?\n")
+        cast = audiobook.load_cast(self.book / "audio/cast.yml")
+        rows = audiobook.survey(self.paths, cast)
+        self.assertEqual([name for name, _, _ in rows], ["back-cover", "01-door"])
+        self.assertEqual(rows[0][1], "not recorded")
+
 if __name__ == "__main__":
     unittest.main()

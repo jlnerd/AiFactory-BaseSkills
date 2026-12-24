@@ -298,7 +298,10 @@ def render(book: Book, path: Path, cast: Cast, synth=None) -> Path:
 def survey(book: Book, cast: Cast) -> list[tuple[str, str, dict]]:
     """(chapter, problem or "", recording) for every chapter, in order."""
     rows = []
-    for chapter in sorted(book.chapters.glob("*.md")):
+    # The title page is narrated from back-cover.md, beside the audio folder, and comes first.
+    front = book.audio.parent / "back-cover.md"
+    chapters = sorted(book.chapters.glob("*.md"))
+    for chapter in [front, *chapters] if chapters and (book.root / front).is_file() else chapters:
         record = book.out / f"{chapter.stem}.json"
         if not record.is_file() or not record.with_suffix(".mp3").is_file():
             rows.append((chapter.stem, "not recorded", {}))
