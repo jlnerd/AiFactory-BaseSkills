@@ -23,6 +23,8 @@ audio/out/                  # recordings; keep this out of git on the main branc
 
 ## Cast: choose the voices once
 
+**Recording never waits for this.** If a chapter is due and there is no `audio/cast.yml`, write a provisional one (a narrator and a distinct voice for each speaking character, marked as provisional in a comment), record, and tell the user which voices were used and that any can be changed. Changing one marks only the chapters that use it as out of date.
+
 1. Suggest three narrators and render the same short passage of the user's text with each, then let
    them listen and choose:
 
@@ -77,7 +79,8 @@ a real person's voice.
    `check` reports how much of the chapter's wording the script keeps, and warns below 90%. Figures
    and tables lower it honestly; dropped sentences don't.
 4. **Put the player at the top of the page**, above the text, with the transcript beside it. Say that
-   the voices are synthetic.
+   the voices are synthetic. This is the default, not an extra: a published chapter without a playing
+   player is unfinished. Open the page and check.
 5. Tell the user the length, and which names are worth checking by ear, since you can't hear it.
 
 Recordings are 64 kbps mono at natural speed, with one loudness target for every chapter. Rendering
