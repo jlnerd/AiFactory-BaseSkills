@@ -321,7 +321,7 @@ def ffmetadata(title: str, spans: list[tuple[float, float, str]]) -> str:
     return "\n".join(out) + "\n"
 
 
-def encode(pcm: bytes, metadata: str, target: Path, speed: float) -> None:
+def encode(pcm: bytes, metadata: str, target: Path, speed: float, bitrate: str = "96k") -> None:
     """Speed up (pitch unchanged), normalise to -16 LUFS and write an MP3 with chapters.
 
     `metadata` times must already be on the sped-up timeline.
@@ -333,7 +333,8 @@ def encode(pcm: bytes, metadata: str, target: Path, speed: float) -> None:
             ["ffmpeg", "-v", "error", "-y",
              "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "pipe:0",
              "-i", str(meta), "-map_metadata", "1", "-map_chapters", "1",
-             "-af", f"atempo={speed},loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100", "-b:a", "96k",
+             "-af", f"atempo={speed},loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100",
+             "-b:a", bitrate,
              "-f", "mp3", str(target)],
             input=pcm, check=True)
 
