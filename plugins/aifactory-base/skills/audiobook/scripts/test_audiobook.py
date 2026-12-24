@@ -81,6 +81,26 @@ class AudiobookTest(unittest.TestCase):
             "  Mara: { voice: af_heart, speed: 1.05, aliases: [Captain Voss] }\n"))
         self.assertEqual(first, {k: v.voice for k, v in self.cast().voices.items()})
 
+    def test_a_character_who_sounds_like_the_narrator_is_named(self):
+        self.assertEqual(audiobook.alike(self.cast()), [])
+        self.write("audio/cast.yml", CAST.replace("bm_george", "bf_isabella"))
+        self.assertIn("Idris (bf_isabella)", audiobook.alike(self.cast())[0])
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is needed")
+    def test_published_recordings_are_checked_against_the_cast(self):
+        audiobook.render(self.paths, self.script, self.cast(), synth=tone)
+        published = self.book / "published"
+        shutil.copytree(self.paths.out, published, ignore=shutil.ignore_patterns(".*"))
+        shutil.rmtree(self.paths.out)  # as in a new session
+        self.write("chapters/index.md", "# Contents\n")
+
+        def problems():
+            return [p for _, p, _ in audiobook.survey(self.paths, self.cast(), published)]
+
+        self.assertEqual(problems(), [""])
+        self.write("audio/cast.yml", CAST.replace("bm_george", "am_puck"))
+        self.assertEqual(problems(), ["the cast changed since it was recorded"])
+
     def test_unlisted_speaker_stops(self):
         self.refuses(SCRIPT + "Stranger: Hello.\n", "no one in the cast")
 
