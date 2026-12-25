@@ -135,8 +135,12 @@ main experiments; ablations and robustness checks.
 `implement` tickets per [references/writing.md](references/writing.md), in the
 order figures and tables, method, experiments, related work, introduction,
 conclusion, abstract, title. The source is `paper/paper.md`; each result number is
-a `{{res:...}}` token filled from `results/`, never typed. Figures come from
-experiment-report's `figures.py`, light and dark, in `paper/figures/`. Add the
+a `{{res:...}}` token filled from `results/`, never typed. Empirical data plots
+come from experiment-report's `figures.py`, light and dark, in `paper/figures/`.
+For maps, schematic diagrams, cutaways and timelines, follow
+[references/visuals.md](references/visuals.md) (inline SVG with theme CSS
+variables, real vector coastlines via `scripts/project_map.py`, and controls
+kept outside the SVG frame). Add the
 venue's required statements: limitations, reproducibility, checklist, data and
 code availability, and the AI-use disclosure. The venue sets the structure and
 length; the output is HTML whatever the venue.
@@ -157,6 +161,10 @@ python3 <skill>/scripts/check_citations.py paper/paper.md paper/refs.bib \
 python3 <experiment-report>/scripts/check_render.py paper/paper.html \
     --shots reviews/round-<n>/render     # then open the screenshots
 ```
+
+Also complete the visual QA gate in [references/visuals.md](references/visuals.md)
+(desktop light mode, dark mode, enlarged lightbox, and `390px` mobile width: no
+overlapping labels, clipped titles, or low-contrast text).
 
 Run `mkdir -p reviews/round-<n>` first. Post the reviews, the concern ledger and
 the rebuttal as comments on the `qa` ticket; the first fix ticket of the round

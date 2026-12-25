@@ -55,6 +55,12 @@ read-status for each. Third person, no tags in the prose, tables only where they
 carry dates or numbers. For chronological papers, organise the body by period
 and put a short table of key dates with how firmly each is fixed.
 
+- Add 2 to 6 focused visuals (maps, schematic diagrams, comparison charts,
+  timelines) whenever spatial, structural, quantitative, or chronological claims
+  warrant them. Follow [visuals.md](visuals.md) for inline SVG theming,
+  sourced vector coastlines (`scripts/project_map.py`), caption-row zoom
+  controls, and evidence-tier line styles.
+
 ## Running a batch
 
 - Run writers in waves of up to eight, one paper each, in parallel, on the
@@ -77,7 +83,9 @@ Each reviewer:
 2. looks for dropped hedges, misattributed positions, quotations not in the
    source, and references listed but not cited;
 3. settles listed cross-paper questions;
-4. writes `review-X.md`, never editing the papers: each problem as file, the exact
+4. checks every figure against the visual QA gate in [visuals.md](visuals.md)
+   (desktop light mode, dark mode, lightbox, and `390px` mobile width);
+5. writes `review-X.md`, never editing the papers: each problem as file, the exact
    old sentence copied verbatim, the replacement, and the evidence, with
    "confirmed errors" separated from "could not verify".
 
@@ -113,9 +121,10 @@ and mark the old entry superseded rather than leaving two answers.
   their text. Tell any other project thread that links to them.
 - Add a log section to the fact-check file: what was reviewed, how many errors,
   what was reversed, what is still unverified, and what was not written.
-- If the repository offers audio readouts, long papers take about as long to
-  record as they run; say how many hours it will be, record in batches, and
-  publish the text first.
+- If the repository offers audio readouts, strip `<ResearchFigure>` / inline SVG
+  blocks in the narration script so captions and SVG labels are skipped. Long
+  papers take about as long to record as they run; say how many hours it will be,
+  record in batches, and publish the text first.
 - Say plainly in the report what was read only as an abstract and what no source
   could be found for.
 
@@ -128,3 +137,5 @@ and mark the old entry superseded rather than leaving two answers.
 | Shared fetch budget exhausted | Tell writers to use curl, and mark unopened sources |
 | Fact checks contradicting each other | A settlement table, and mark old verdicts superseded |
 | Bulk edit erased drafts | Back up first; read before write; check sizes |
+| Overlaid zoom button clipped map scale bars and mobile titles | Put `Enlarge` in the caption row outside the SVG frame (`assets/ResearchFigure.vue`) |
+| Dense map/timeline labels collided at `390px` | Inspect desktop, dark mode, lightbox, and `390px` mobile before shipping ([visuals.md](visuals.md)) |
