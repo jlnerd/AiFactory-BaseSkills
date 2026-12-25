@@ -2,7 +2,7 @@
 
 # John's Workflow Skills Live in AiFactory-BaseSkills
 
-This rule applies in every one of John's repositories. The skills for taking work from an idea to merged code are not in the repository you are working in. They live in `jlnerd/AiFactory-BaseSkills` (the `aifactory-base` plugin, which the rule sync enables in each repo's `.claude/settings.json`), under `plugins/aifactory-base/skills/<name>/SKILL.md`, and may not appear in your skill list. When John names one of them, or asks to work through issues, read its `SKILL.md` from that repository (attach it with `add_repo` if the session lacks it) and follow it. Don't say the skill is missing or work without it.
+This rule applies in every one of John's repositories. The skills for taking work from an idea to merged code are not in the repository you are working in. They live in `jlnerd/AiFactory-BaseSkills` (the `aifactory-base` plugin, which the rule sync enables in each repo's `.claude/settings.json` and indexes in `AGENTS.md`), under `plugins/aifactory-base/skills/<name>/SKILL.md`, and may not appear in your skill list. When John names one of them, or asks to work through issues, read its `SKILL.md` from that repository (attach it with `add_repo` in Claude Code; in Antigravity, read a mounted clone, `~/.gemini/config/plugins/`, or fetch it via `gh api`) and follow it. Don't say the skill is missing or work without it.
 
 ## Main Skills
 

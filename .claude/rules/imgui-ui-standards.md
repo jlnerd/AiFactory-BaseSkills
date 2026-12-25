@@ -12,7 +12,7 @@ The standard lives in `jlnerd/Portfolio` at `.claude/standards/imgui-ui-design.m
 gh api repos/jlnerd/Portfolio/contents/.claude/standards/imgui-ui-design.md -H "Accept: application/vnd.github.raw"
 ```
 
-(Attach Portfolio with `add_repo` if the session lacks it.) It covers typography, colour tokens, spacing, layout, controls, plots, icons, accessibility, a reference theme snippet, a screenshot review checklist and per-repo findings.
+(Attach Portfolio with `add_repo` in Claude Code if the session lacks it; in Antigravity, read a mounted clone or use the `gh api` command above.) It covers typography, colour tokens, spacing, layout, controls, plots, icons, accessibility, a reference theme snippet, a screenshot review checklist and per-repo findings.
 
 ## When to Read It
 

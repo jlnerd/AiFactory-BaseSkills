@@ -6,7 +6,7 @@ This rule applies in every one of John's repositories, and most of all to agent 
 
 ## Don't Stop for These
 
-- **Missing context**: read it yourself first. The issue and its comments, the map issue and its closed tickets, the repository's `CLAUDE.md` and `.claude/rules/`, and the code. If a skill or reference repository isn't in your session, read it with `gh api repos/<owner>/<repo>/contents/<path>`, or work from the issue text.
+- **Missing context**: read it yourself first. The issue and its comments, the map issue and its closed tickets, the repository's `CLAUDE.md`, `AGENTS.md`, and `.claude/rules/`, and the code. If a skill or reference repository isn't in your session, read it with `gh api repos/<owner>/<repo>/contents/<path>`, or work from the issue text.
 - **A choice with a reasonable default**: pick the conventional option that matches the repository's existing patterns, write one line in an issue comment saying what you chose and why, and carry on. John can revisit it later.
 - **A skipped or substituted step**: say so in the comment for that step and continue.
 - **A part you can't do**: finish everything that doesn't depend on it, then report it once.
