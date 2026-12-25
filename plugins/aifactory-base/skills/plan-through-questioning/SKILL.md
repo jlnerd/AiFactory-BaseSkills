@@ -10,7 +10,7 @@ Interview the user relentlessly until you reach a shared understanding. Map this
 
 Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the frontier in one round, then wait for the user's answers before the next round.
 
-**Ask with the `AskUserQuestion` tool**, not as a block of questions in chat text. The user answers in the built-in question dialog instead of typing replies to a wall of text.
+**Ask with the question tool** (`AskUserQuestion` in Claude Code or `ask_question` in Antigravity), not as a block of questions in chat text. The user answers in the built-in question dialog instead of typing replies to a wall of text.
 
 - Each tool call takes 1-4 questions. If the frontier has more than 4, send them as consecutive calls of up to 4 (most important first) and recompute the frontier only after all of them are answered.
 - Give each question a short `header` (12 characters or fewer) and a full question ending in `?`.

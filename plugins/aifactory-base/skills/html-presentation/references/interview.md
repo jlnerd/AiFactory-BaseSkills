@@ -1,7 +1,7 @@
 # First-run interview
 
 Run once per repository, when `.claude/presentation/template.json` is missing, or when the user
-asks to change the design. Use AskUserQuestion. Show, don't describe.
+asks to change the design. Use `AskUserQuestion` in Claude Code or `ask_question` in Antigravity. Show, don't describe.
 
 1. **Look at the repository first:** docs site theme, logo, UI colour tokens, what the project is.
 2. **Make samples.** Write a three-slide `deck.html` about this repository (title, one evidence

@@ -75,7 +75,7 @@ Follow `html-presentation`, with these settings:
 
 The orchestrator does this.
 
-- **Where an Artifact tool exists:** publish two private pages, the report
+- **Where an Artifact tool or Antigravity artifact directory exists:** publish two private/user-facing pages, the report
   (`index.html` with `episode.mp3` beside it at the path it links to) and the
   single-file deck.
 - **Otherwise:** send the self-contained files (report with inlined audio, deck,

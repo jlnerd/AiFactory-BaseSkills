@@ -78,7 +78,7 @@ person.
 
 ## 5. Hand it over
 
-Send the MP3 and transcript to the user (SendUserFile when available, otherwise give the paths).
+Send the MP3 and transcript to the user (`SendUserFile` in Claude Code when available, otherwise give the paths or attach as user-facing files in Antigravity).
 Say the length, the engine, what was left out, and anything you could not verify. You can't hear
 the audio, so say which names or terms are worth a listen. Publishing it anywhere is the user's
 call.
