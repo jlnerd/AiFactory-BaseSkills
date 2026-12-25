@@ -14,7 +14,7 @@ Skills are invoked as `/aifactory-base:<skill-name>`, or picked up automatically
 
 | Skill | What it does |
 | --- | --- |
-| [`plan-through-questioning`](skills/plan-through-questioning/SKILL.md) | Interviews you in rounds until a plan, design, or loose idea is fully worked out. Adapted from Matt Pocock's `grill-me`; see [NOTICE.md](NOTICE.md). |
+| [`plan-through-questioning`](skills/plan-through-questioning/SKILL.md) | Interviews you in rounds until a plan, design, or loose idea is fully worked out, offering concept mockups when the idea is a new game. Adapted from Matt Pocock's `grill-me`; see [NOTICE.md](NOTICE.md). |
 | [`big-plan`](skills/big-plan/SKILL.md) | Has an Opus sub-agent write a multi-part SDLC plan for a task: requirements, design, implementation, simplify and performance passes, tests, security, docs, and live QA that loops back until it passes. The plan is never committed. |
 | [`run-multi-phase-issue`](skills/run-multi-phase-issue/SKILL.md) | Takes a GitHub issue to a merged pull request by orchestrating one fresh-context sub-agent per SDLC phase (plan, implement, simplify, performance, tests, security, docs, live QA, ship, review, review response, integrate learnings, merge, follow-ups), with a prefixed progress comment per phase. Merges automatically when CI is green and review is resolved. |
 | [`run-single-phase-issue`](skills/run-single-phase-issue/SKILL.md) | Takes a small, well-scoped GitHub issue to a merged pull request in one pass: an Opus Plan sub-agent writes the plan, then one agent implements with tests, simplifies, opens the PR, and merges on green CI and resolved review. Stops and recommends `run-multi-phase-issue` when the issue is too big. |
