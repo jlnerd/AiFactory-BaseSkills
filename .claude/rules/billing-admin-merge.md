@@ -13,7 +13,7 @@ This rule applies in every one of John's repositories. When GitHub Actions can't
 
 ## Then Admin-Merge
 
-1. Run locally what the blocked workflows would have run, using the commands in the repository's `CLAUDE.md` (build, tests, lint, docs build). All of it must pass. Name anything that can't run in the session (for example OpenUSD or GUI builds) as "not run locally".
+1. Run locally what the blocked workflows would have run, using the commands in the repository's `CLAUDE.md` (or `AGENTS.md`) — build, tests, lint, docs build. All of it must pass. Name anything that can't run in the session (for example OpenUSD or GUI builds) as "not run locally".
 2. The pull request must otherwise be ready under `merge-prs.md`: not a draft, review comments resolved, no merge conflict.
 3. Comment on the pull request: CI blocked by billing (link one blocked run), what you ran locally and the result, what wasn't run, and that you are admin-merging. End the comment with an agent-written footer.
 4. Squash-merge through the REST API as the repository admin: `gh api -X PUT repos/<owner>/<repo>/pulls/<number>/merge -f merge_method=squash`. John's admin role bypasses the repository's ruleset, so this works while the checks are red. Where the GitHub CLI's porcelain works, `gh pr merge <number> --squash --admin` does the same.

@@ -11,11 +11,11 @@ This rule applies in every one of John's repositories. Cloud sessions run with a
 
 ## How to Unblock
 
-1. Read `read_documentation` topic `environment.network` for the current steps.
-2. Call `get_environment`, then `update_environment` with `add_allowed_hosts`: exact hostnames only, the smallest set the task needs, and say in one sentence what the hosts are for. John approves every change. If the session's environment is the shared Default and the need is specific to one repository, prefer `create_environment` with `switch_session: "network_only"`.
-3. Public GitHub repositories need no allowlist change: attach them with `add_repo` (read access is served by the git proxy) and clone shallow.
+1. In Claude Code, read `read_documentation` topic `environment.network` for the current steps.
+2. In Claude Code, call `get_environment`, then `update_environment` with `add_allowed_hosts`: exact hostnames only, the smallest set the task needs, and say in one sentence what the hosts are for. John approves every change. If the session's environment is the shared Default and the need is specific to one repository, prefer `create_environment` with `switch_session: "network_only"`. In Antigravity, use connected plugins/tools or ask John to allow the host or connect the required plugin.
+3. Public GitHub repositories need no allowlist change: attach them with `add_repo` in Claude Code (read access is served by the git proxy) and clone shallow; in Antigravity, use `gh api` or a mounted clone.
 4. Retry once after about 30 seconds if the host is still blocked. If John declines, say what stays unverified and why.
 
 ## Record It
 
-Say in the issue comment or pull request which hosts you added, so John can remove them later. Never put credentials in environment variables or scripts to get around a block; use `request_credential`.
+Say in the issue comment or pull request which hosts you added, so John can remove them later. Never put credentials in environment variables or scripts to get around a block; use `request_credential` in Claude Code or a credential card in Antigravity.

@@ -23,7 +23,7 @@ This rule applies in every one of John's repositories. Whenever you open a pull 
 ## Format and Delivery
 
 - Make it one self-contained HTML page: inline CSS and data, with charts as inline SVG or from a version-pinned CDN library. It must read well in light and dark themes and at phone width.
-- When the Artifact tool is available, publish the page as a private Artifact; load the `artifact-design` and `dataviz` skills first if they are available. Otherwise send the file with SendUserFile, or save it outside the repository and give John the path. Don't commit reports to the repository.
+- When the Artifact tool is available in Claude Code, publish the page as a private Artifact; load the `artifact-design` and `dataviz` skills first if they are available. In Antigravity, write a standalone `.html` artifact in the artifact directory (`UserFacing: true`). Otherwise send the file with `SendUserFile`, or save it outside the repository and give John the path. Don't commit reports to the repository.
 - Put the link under a `## Report` heading in the pull request description. When the pull request changes substantially, republish to the same link.
 - One report may cover a batch of pull requests from the same task, such as a rule sync that opens one per repository. Link it from each of them.
 - Keep the same privacy bar as issues: no secrets, credentials, confidential employer information, or unpublished drafts. The Artifact is private, but its link sits in the pull request, and the report may be shared.

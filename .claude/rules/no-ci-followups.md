@@ -9,7 +9,7 @@ This rule applies in every one of John's repositories. GitHub Actions runs on a 
 - Any issue whose only remaining step is a CI run, a re-run, a workflow dispatch or a check that a CI job passes or stays within its timeout. This holds whether or not a check was billing-blocked.
 - A new "Re-run CI on main after the billing block" issue. `billing-admin-merge.md` no longer asks for one.
 
-Instead, verify locally as the repository's `CLAUDE.md` says, and write "not run in CI" in the pull request, naming what wasn't run. The weekly `ci-health` routine in `jlnerd/Portfolio` is the one place that runs CI on `main` while budget lasts.
+Instead, verify locally as the repository's `CLAUDE.md` (or `AGENTS.md`) says, and write "not run in CI" in the pull request, naming what wasn't run. The weekly `ci-health` routine in `jlnerd/Portfolio` is the one place that runs CI on `main` while budget lasts.
 
 ## Still File
 
