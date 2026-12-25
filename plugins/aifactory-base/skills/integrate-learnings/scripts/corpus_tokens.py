@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Estimate the tokens in a repo's always-loaded Claude instruction corpus.
+"""Estimate the tokens in a repo's always-loaded agent instruction corpus.
 
-Counts CLAUDE.md files (root and nested), their @imports, and .claude/rules/*.md
-files with no `paths:` frontmatter. User-level ~/.claude files are reported
-separately and never edited. Tokens are estimated at ~4 characters per token
-(typically 10-20% off), so the output is labeled an estimate.
+Counts CLAUDE.md, CLAUDE.local.md, AGENTS.md, and GEMINI.md files (root and
+nested), their @imports, and .claude/rules/*.md / .agents/rules/*.md files with
+no `paths:` frontmatter. User-level ~/.claude and ~/.gemini/config files are
+reported separately and never edited. Tokens are estimated at ~4 characters per
+token (typically 10-20% off), so the output is labeled an estimate.
 
 Usage: corpus_tokens.py [repo_root] [--budget N]
 Exit status: 0 under budget, 1 over budget.
@@ -15,6 +16,7 @@ import re
 import sys
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "build", "dist", ".next"}
+INSTRUCTION_FILES = {"CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "GEMINI.md"}
 IMPORT_RE = re.compile(r"(?<![\w`])@([\w./~-]+\.\w+)")
 
 
@@ -41,8 +43,11 @@ def collect(root, seen, out, depth=0):
         for name in filenames:
             p = os.path.join(dirpath, name)
             rel = os.path.relpath(p, root)
-            in_rules = rel.startswith(os.path.join(".claude", "rules") + os.sep) and name.endswith(".md")
-            if name in ("CLAUDE.md", "CLAUDE.local.md") or in_rules:
+            in_rules = name.endswith(".md") and (
+                rel.startswith(os.path.join(".claude", "rules") + os.sep)
+                or rel.startswith(os.path.join(".agents", "rules") + os.sep)
+            )
+            if name in INSTRUCTION_FILES or in_rules:
                 add(p, root, seen, out, depth, is_rule=in_rules)
 
 
@@ -76,13 +81,25 @@ def main():
     for rel, t in sorted(rows, key=lambda r: -r[1]):
         print(f"{t:>8}  {rel}")
     print(f"{total:>8}  TOTAL repo corpus (budget {a.budget}: {'OVER' if total > a.budget else 'ok'})")
-    home = os.path.expanduser("~/.claude")
+    user_paths = []
+    claude_home = os.path.expanduser("~/.claude")
+    user_paths.append(os.path.join(claude_home, "CLAUDE.md"))
+    for dp, _, fs in os.walk(os.path.join(claude_home, "rules")):
+        user_paths.extend(os.path.join(dp, f) for f in fs if f.endswith(".md"))
+    gemini_home = os.path.expanduser("~/.gemini/config")
+    for fname in ("GEMINI.md", "AGENTS.md"):
+        user_paths.append(os.path.join(gemini_home, fname))
+    for dp, _, fs in os.walk(os.path.join(gemini_home, "rules")):
+        user_paths.extend(os.path.join(dp, f) for f in fs if f.endswith(".md"))
     user = []
-    for p in [os.path.join(home, "CLAUDE.md")] + [
-        os.path.join(dp, f) for dp, _, fs in os.walk(os.path.join(home, "rules")) for f in fs if f.endswith(".md")
-    ]:
+    seen_user = set()
+    for p in user_paths:
+        rp = os.path.realpath(p)
+        if rp in seen_user:
+            continue
         t = read(p)
         if t is not None and not path_scoped(t):
+            seen_user.add(rp)
             user.append((p, est(t)))
     if user:
         print("User-level (reported only, never edited):")
