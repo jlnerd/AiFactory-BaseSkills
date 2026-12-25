@@ -26,4 +26,6 @@ Finding _facts_ is your job, never the user's. When a frontier question needs a 
 
 Some questions can't be settled by talking because the user needs something to react to first (for example, how an interaction should feel). When you hit one, say so and suggest building a quick throwaway version, then resume once they have seen it.
 
+**Brainstorming a new game.** When the idea being planned is a new game, even an open-ended one, route to the `game-concept` skill from the `game-dev` plugin once the rounds have turned up candidate directions, so the user chooses with something to look at. Offer it once, as a question; skip the offer if they already saw or declined mockups. On yes, run it; if the plugin isn't loaded, read it with `gh api repos/jlnerd/GameDevSkills/contents/plugins/game-dev/skills/game-concept/SKILL.md -H "Accept: application/vnd.github.raw"`, and take the files it links from the same folder tree. Then carry the choice into the next round. Mockups are pre-production pictures, not the start of acting on the plan. On no, or if the skill can't be read, carry on without it.
+
 The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Summarize the decisions reached, and do not act on them until the user confirms you have reached a shared understanding.
