@@ -87,6 +87,13 @@ Text with no page behind it gets the MP3 and transcript, sent to the user.
 Give the length, which voices read what, and the names worth checking by ear, since you can't hear
 it.
 
+## Papers
+
+Add `--paper` before the command for a white paper or an academic paper (every command, `status`
+too). It reads the abstract under its own heading and leaves out the byline block
+(`<div class="paper-meta">`), citation marks (`[3]`, `[@key]`) and the References and How to Cite
+sections. Inline math is read as words; check it with `show`.
+
 ## Other reading rules
 
 A repository with its own conventions (citation links, evidence tags) can import `pages` and call

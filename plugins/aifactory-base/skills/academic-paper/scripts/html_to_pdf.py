@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the built paper page to PDF (light theme, no podcast or buttons).
+"""Print the built paper page to PDF (light theme, no audio or buttons).
 
     python3 html_to_pdf.py paper/paper.html [-o paper/paper.pdf] [--paper A4|Letter]
 

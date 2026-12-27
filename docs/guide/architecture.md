@@ -19,7 +19,7 @@ A skill is a `SKILL.md` with a name, a description that tells Claude when to use
 | Skill | Uses |
 | --- | --- |
 | `wayfinder` | `plan-through-questioning`, the two issue skills, `experiment-report`, `podcast`, `html-presentation` |
-| `academic-paper` | `wayfinder`, `experiment-report`, `podcast`, `plan-through-questioning` |
+| `academic-paper` | `wayfinder`, `experiment-report`, `text-to-speech`, `plan-through-questioning` |
 | `run-multi-phase-issue` | `big-plan`, `performance-review-and-fix`, `integrate-learnings`, `plan-through-questioning` |
 | `run-single-phase-issue` | `plan-through-questioning`; hands big issues to `run-multi-phase-issue` |
 | `big-plan` | Can follow `plan-through-questioning` |

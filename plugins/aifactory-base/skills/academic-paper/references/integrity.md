@@ -30,4 +30,4 @@ analysis, writing, simulated review) and what a person checked. Leave "what a
 person checked" for the user to fill in; do not claim it for them.
 
 Unpublished work stays private: no public issues, gists, or third-party services
-given the text. Cloud voices for the podcast send the script out: only on request.
+given the text. Cloud voices for the readout send the script out: only on request.

@@ -1,6 +1,6 @@
 # Visuals: Maps, Diagrams, Charts and Timelines
 
-Plan visuals during charting (empirical papers) or in the shared brief (research review papers) whenever a claim is easier to inspect spatially, structurally, quantitatively, or chronologically than in prose alone.
+Every paper has figures that explain its concepts; a paper without them is not finished. Plan them during charting (empirical papers) or in the shared brief (research review papers), one for each main concept or claim that is easier to inspect spatially, structurally, quantitatively, or chronologically than in prose alone.
 
 ## When to add a visual
 
@@ -9,7 +9,7 @@ Plan visuals during charting (empirical papers) or in the shared brief (research
 - **Quantitative chart** — rate comparisons, thresholds, distributions, error bars, sensitivity curves (empirical papers still generate data-driven plots with `experiment-report`'s `figures.py`).
 - **Chronology / timeline** — long pre-contact or historical sequences, overlapping periods, elapsed intervals between contact and recorded practice.
 
-Aim for 2 to 6 focused visuals per substantial paper. Number them strictly in reading order (`Figure 1`, `Figure 2`, ...) and cite each briefly in the prose (`(Figure 2)` or `Figure 1 maps...`).
+Include at least 2 and usually 3 to 6 focused visuals; only the user can waive them. Number them strictly in reading order (`Figure 1`, `Figure 2`, ...) and cite each briefly in the prose (`(Figure 2)` or `Figure 1 maps...`).
 
 ## Evidence integrity rules for visuals
 
