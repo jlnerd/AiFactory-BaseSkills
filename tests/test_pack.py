@@ -2,6 +2,8 @@
 """Offline checks for the aifactory-base plugin: manifests, skills, links, and Antigravity compatibility."""
 import json
 import re
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -37,6 +39,11 @@ class Pack(unittest.TestCase):
         for name in SKILLS:
             self.assertIn(f"'{name}'", sidebar, f"{name}: add it to docs/.vitepress/skills.mts")
             self.assertIn(f"(./{name})", index, f"{name}: add it to docs/skills/index.md")
+
+    def test_new_work_selftest(self):
+        script = PLUGIN / "skills/new-work/scripts/new_work.py"
+        run = subprocess.run([sys.executable, str(script), "selftest"], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
     def test_manifests_agree(self):
         market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))

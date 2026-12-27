@@ -8,7 +8,7 @@ Core [Claude Code](https://code.claude.com) skills for running an **AI software 
 
 This repository is a Claude Code **plugin marketplace**. It currently publishes one plugin, `aifactory-base`, which will hold the base skills that every factory project shares.
 
-> **Status:** early. The marketplace and plugin are in place, and the first skills, `plan-through-questioning`, `big-plan`, `run-multi-phase-issue`, `run-single-phase-issue`, `performance-review-and-fix`, `integrate-learnings`, `wayfinder`, `podcast`, `text-to-speech`, `audiobook`, `experiment-report`, `academic-paper` and `html-presentation`, have been added.
+> **Status:** early. The marketplace and plugin are in place, and the first skills, `new-work`, `plan-through-questioning`, `big-plan`, `run-multi-phase-issue`, `run-single-phase-issue`, `performance-review-and-fix`, `integrate-learnings`, `wayfinder`, `podcast`, `text-to-speech`, `audiobook`, `experiment-report`, `academic-paper` and `html-presentation`, have been added.
 
 **Docs:** <https://jlnerd.github.io/AiFactory-BaseSkills/>
 
@@ -52,6 +52,7 @@ Skills are named after the plugin, for example `/aifactory-base:big-plan`. Type 
 
 ## Skills
 
+- `new-work`: finds and ranks the next work worth doing in a repository or across a project (issues, improvements, studies), files what you pick and asks before starting sessions. Use it when you wonder what to do next.
 - `plan-through-questioning`: interviews you in rounds until a plan is fully worked out, offering concept mockups when the idea is a new game. Adapted from Matt Pocock's [grill-me](https://github.com/mattpocock/skills) (MIT); see [NOTICE.md](plugins/aifactory-base/NOTICE.md).
 - `big-plan`: an Opus sub-agent writes a full SDLC plan for a task (requirements through live QA, with simplify and performance passes); never committed, posted to the issue if there is one. Run it after `plan-through-questioning` if you want an interview first.
 - `run-multi-phase-issue`: orchestrates one sub-agent per SDLC phase to take a GitHub issue to a merged pull request, with a prefixed progress comment per phase. It merges on green CI and resolved review without asking.
