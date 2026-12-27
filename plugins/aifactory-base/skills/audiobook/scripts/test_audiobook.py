@@ -2,6 +2,7 @@
 
 import json
 import math
+import os
 import shutil
 import struct
 import subprocess
@@ -161,6 +162,15 @@ class AudiobookTest(unittest.TestCase):
         self.assertIn("cast changed", problems[0])
         self.assertEqual("", problems[1])
 
+
+    def test_draft_takes_its_words_from_the_chapter(self):
+        self.write("chapters/02-end.md", "# The End\n\nThey went home.\n")
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(self.book)
+        cast = self.cast()
+        target = audiobook.draft(self.paths, Path("chapters/02-end.md"), cast)
+        script = audiobook.parse(target.read_text(), cast)
+        self.assertEqual([t.text for t in script.turns], ["The End.", "They went home."])
 
     def test_title_page_comes_first_in_status(self):
         self.write("back-cover.md", "# The Door\n\nWho is there?\n")

@@ -6,9 +6,10 @@ argument-hint: "[cast | chapter number or file | combine]"
 
 # Audiobook
 
-Reads the text as written. `scripts/audiobook.py` does the speech and the audio with
-[`podcast`](../podcast/SKILL.md)'s engines: local Kokoro voices by default, cloud voices only when
-the user asks. `<skill>` is this skill's directory. Run commands from the repository's
+The book form of [`text-to-speech`](../text-to-speech/SKILL.md): it reads the text as written, one
+chapter at a time, and adds a fixed cast, a title page and a whole-book file. Speech, voices and the
+page converter come from that skill: local Kokoro voices by default, cloud voices only when the user
+asks. `scripts/audiobook.py` runs it. `<skill>` is this skill's directory. Run commands from the repository's
 root. If the text or audio files live elsewhere, pass `--chapters <folder>` and `--audio <folder>`
 before the command.
 
@@ -56,7 +57,16 @@ a real person's voice.
 
 ## A chapter
 
-1. **Write the narration script** in `audio/scripts/`, one line per paragraph or speech:
+1. **Draft the narration script** from the chapter:
+
+   ```bash
+   uv run <skill>/scripts/audiobook.py draft chapters/01-door.md
+   ```
+
+   The words come from the chapter. When it has dialogue, figures or tables, the command first lists
+   the notes it needs in `audio/notes/01-door.yml`; write them as
+   [text-to-speech](../text-to-speech/SKILL.md) step 2 says, then run it again. Use the book's own
+   notes on names. The result is `audio/scripts/01-door.md`:
 
    ```
    ---
@@ -68,11 +78,9 @@ a real person's voice.
    Narrator: she said.
    ```
 
-   Keep every word of the prose. Change only what doesn't work aloud: spell out symbols, describe a
-   figure in a sentence, turn a table into its main point, drop links and note markers. `## Heading`
-   starts a section.
-2. **Label the dialogue**, using the book's own notes on names. "She said" stays with the narrator.
-   Lines you can't place go to `Narrator`, and small parts to `Minor`. List them for the user.
+2. **Read the script over.** Fix anything that doesn't work aloud in the chapter or the notes and
+   draft again. Scripts written by hand before `draft` existed stay valid; don't redraft them
+   unless the chapter changed.
 3. **Check**, then have a fresh sub-agent compare the labels and words with the chapter:
 
    ```bash

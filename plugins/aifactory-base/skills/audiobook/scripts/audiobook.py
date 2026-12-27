@@ -5,6 +5,7 @@
 # ///
 """Narrate long text one chapter at a time, in voices that stay the same throughout.
 
+    uv run audiobook.py draft   chapters/01-start.md                    # -> audio/scripts/01-start.md
     uv run audiobook.py audition passage.txt --voices bf_emma,am_puck   # samples to choose from
     uv run audiobook.py check   audio/scripts/01-start.md               # validate, no speech
     uv run audiobook.py render  audio/scripts/01-start.md               # -> audio/out/01-start.mp3
@@ -14,32 +15,26 @@
 
 Run it from the repository's root. --chapters and --audio say where the text and the audio files
 live (default: chapters/ and audio/). Voices come only from <audio>/cast.yml.
-The speech engines are the podcast skill's.
+Speech, casts and the page converter are the text-to-speech skill's.
 """
 
 from __future__ import annotations
 
 import argparse
-import difflib
-import hashlib
 import json
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "podcast" / "scripts"))
+SKILLS = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(SKILLS / "text-to-speech" / "scripts"), str(SKILLS / "podcast" / "scripts")]
+import pages  # noqa: E402
 import podcast  # noqa: E402
-from podcast import ScriptError  # noqa: E402
-
-BITRATE = "64k"
-SAME_SPEAKER_PAUSE = 0.55  # seconds between paragraphs
-SPEAKER_PAUSE = 0.3
-SECTION_PAUSE = 1.4
-KEPT_WORDS = 0.9  # below this share of the source's words, the narration is not "as written"
+from speech import (BITRATE, KEPT_WORDS, Cast, Script, ScriptError, Voice, alike, assemble,  # noqa: E402,F401
+                    body, cast_print, kept, load_cast, need_ffmpeg, parse, sha, synthesizer, words)
 
 
 @dataclass(frozen=True)
@@ -53,214 +48,7 @@ class Book:
         return self.audio / "out"
 
 
-@dataclass(frozen=True)
-class Voice:
-    name: str
-    voice: str
-    speed: float = 1.0
-
-
-@dataclass
-class Cast:
-    engine: str
-    model: str
-    voices: dict[str, Voice]  # every accepted label -> voice
-    pronounce: dict[str, str]
-
-
-@dataclass
-class Script:
-    title: str
-    source: str
-    sections: list[str] = field(default_factory=list)
-    turns: list[podcast.Turn] = field(default_factory=list)
-
-
-def sha(value: str) -> str:
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
-
-
-def body(markdown: str) -> str:
-    """A chapter without its front matter. Its hash decides whether a recording is current."""
-    text = markdown.replace("\r\n", "\n")
-    return re.sub(r"\A---\n.*?\n---\n", "", text, count=1, flags=re.S).strip()
-
-
-# --- the cast ----------------------------------------------------------------------
-
-def load_cast(path: Path) -> Cast:
-    import yaml
-
-    if not path.is_file():
-        raise ScriptError(f"{path} is missing: choose the voices first (see the skill's cast step)")
-    data = yaml.safe_load(path.read_text("utf-8")) or {}
-    unknown = set(data) - {"engine", "model", "narrator", "characters", "minor", "pronounce"}
-    if unknown:
-        raise ScriptError(f"{path}: unknown keys {', '.join(sorted(map(str, unknown)))}")
-    engine = data.get("engine", "kokoro")
-    if engine not in podcast.ENGINES:
-        raise ScriptError(f"{path}: engine must be one of {', '.join(podcast.ENGINES)}")
-
-    def entry(name: str, value: object) -> Voice:
-        if not isinstance(value, dict) or not value.get("voice"):
-            raise ScriptError(f"{path}: {name} needs a voice, such as {{ voice: bf_emma }}")
-        speed = float(value.get("speed", 1.0))
-        if not 0.7 <= speed <= 1.4:
-            raise ScriptError(f"{path}: {name} speed must be between 0.7 and 1.4")
-        if speed != 1.0 and engine != "kokoro":
-            raise ScriptError(f"{path}: per-voice speed works only with the kokoro engine")
-        return Voice(name, str(value["voice"]), speed)
-
-    narrator = entry("narrator", data.get("narrator"))
-    voices = {"Narrator": narrator}
-    used = {narrator.voice: "the narrator"}
-    for name, value in (data.get("characters") or {}).items():
-        voice = entry(str(name), value)
-        if voice.voice in used:
-            raise ScriptError(f"{path}: {name} has the same voice as {used[voice.voice]}")
-        used[voice.voice] = str(name)
-        for label in [str(name), *map(str, value.get("aliases") or [])]:
-            if label in voices:
-                raise ScriptError(f"{path}: the name {label!r} is used twice")
-            voices[label] = voice
-    minor = data.get("minor", "narrator")
-    voices.setdefault("Minor", narrator if minor == "narrator" else entry("minor", minor))
-    pronounce = {str(k): str(v) for k, v in (data.get("pronounce") or {}).items()}
-    return Cast(engine, str(data.get("model", "")), voices, pronounce)
-
-
-def alike(cast: Cast) -> list[str]:
-    """Characters a listener may take for the narrator. Kokoro names start with accent and sex."""
-    if cast.engine != "kokoro":
-        return []
-    narrator = cast.voices["Narrator"].voice
-    return sorted({f"{v.name} ({v.voice}) has the same accent and sex as the narrator ({narrator})"
-                   for v in cast.voices.values()
-                   if v.voice != narrator and v.voice[:2] == narrator[:2]})
-
-
-# --- the narration script ----------------------------------------------------------
-
-def parse(source: str, cast: Cast) -> Script:
-    """Front matter (title, source), `## Section` lines, and one `Speaker: words` per line."""
-    lines = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group().count("\n"), source,
-                   flags=re.S).splitlines()
-    if not lines or lines[0].strip() != "---" or "---" not in [x.strip() for x in lines[1:]]:
-        raise ScriptError("the script must start with front matter holding `title` and `source`")
-    end = next(i for i, x in enumerate(lines[1:], 1) if x.strip() == "---")
-    meta = {}
-    for line in filter(str.strip, lines[1:end]):
-        key, _, value = line.partition(":")
-        meta[key.strip()] = value.strip()
-    if set(meta) != {"title", "source"} or not all(meta.values()):
-        raise ScriptError("front matter needs exactly `title` and `source`")
-    script = Script(meta["title"], meta["source"])
-    labels = sorted(cast.voices, key=len, reverse=True)
-    for number, raw in enumerate(lines[end + 1:], end + 2):
-        line = raw.strip()
-        if not line:
-            continue
-        if line.startswith("## "):
-            script.sections.append(line[3:].strip())
-            continue
-        label = next((x for x in labels if line.startswith(x + ":")), None)
-        if label is None:
-            raise ScriptError(f"line {number}: no one in the cast matches {line[:50]!r}. Add the "
-                              "speaker to audio/cast.yml, or give the line to Narrator or Minor")
-        text = line[len(label) + 1:].strip()
-        if not text:
-            raise ScriptError(f"line {number}: nothing to say")
-        for pattern, what in podcast.UNSPEAKABLE:
-            if pattern.search(text):
-                raise ScriptError(f"line {number}: contains {what}")
-        if not script.sections:
-            script.sections.append(script.title)
-        script.turns.append(podcast.Turn(label, text, len(script.sections) - 1))
-    if not script.turns:
-        raise ScriptError("the script has nothing to say")
-    silent = set(range(len(script.sections))) - {t.chapter for t in script.turns}
-    if silent:
-        raise ScriptError(f"section {script.sections[min(silent)]!r} has no lines")
-    return script
-
-
-def words(text: str) -> list[str]:
-    text = re.sub(r"!\[[^\]]*\]\([^)]*\)|\[\^[^\]]*\]:?|<[^>]+>", " ", text)
-    text = re.sub(r"\]\([^)]*\)", " ", text)
-    return re.findall(r"[^\W_]+(?:['’][^\W_]+)*", text.lower().replace("’", "'"))
-
-
-def kept(source: str, script: Script) -> float:
-    """Share of the source's words that the narration keeps, in order."""
-    before, after = words(source), words(" ".join(t.text for t in script.turns))
-    match = difflib.SequenceMatcher(None, before, after, autojunk=False)
-    return sum(b.size for b in match.get_matching_blocks()) / max(len(before), 1)
-
-
-def cast_print(script: Script, cast: Cast) -> str:
-    """Changes only when a voice or pronunciation this chapter uses changes."""
-    spoken = " ".join(t.text for t in script.turns)
-    used = {label: [cast.voices[label].voice, cast.voices[label].speed]
-            for label in {t.speaker for t in script.turns}}
-    says = {k: v for k, v in cast.pronounce.items() if re.search(rf"(?<!\w){re.escape(k)}(?!\w)",
-                                                                spoken)}
-    return sha(json.dumps([cast.engine, cast.model, used, says], sort_keys=True))
-
-
-# --- speech ------------------------------------------------------------------------
-
-def synthesizer(engine: str):
-    synth = podcast.ENGINES[engine]()
-    if engine != "kokoro":
-        return lambda text, voice: synth(text, voice.voice)
-
-    def speak(text: str, voice: Voice) -> bytes:
-        if voice.voice not in synth.model.get_voices():
-            raise ScriptError(f"unknown Kokoro voice {voice.voice!r}")
-        lang = podcast.KOKORO_LANGS.get(voice.voice[:1])
-        if lang is None:
-            raise ScriptError(f"voice {voice.voice!r}: unsupported Kokoro language")
-        audio, rate = synth.model.create(text, voice=voice.voice, speed=voice.speed, lang=lang)
-        if rate != podcast.RATE:
-            raise ScriptError(f"unexpected sample rate {rate}")
-        return (synth.np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes()
-
-    return speak
-
-
-def assemble(script: Script, cast: Cast, synth, cache: Path):
-    cache.mkdir(parents=True, exist_ok=True)
-    (cache / ".gitignore").write_text("*\n")
-    audio, starts, last = bytearray(), [], None
-    for number, turn in enumerate(script.turns, 1):
-        fresh = turn.chapter == len(starts)
-        if last:
-            audio += podcast.silence(SECTION_PAUSE if fresh else SAME_SPEAKER_PAUSE
-                                     if last == turn.speaker else SPEAKER_PAUSE)
-        if fresh:
-            starts.append(len(audio) / 2 / podcast.RATE)
-        voice = cast.voices[turn.speaker]
-        for piece in podcast.chunks(podcast.spoken(turn.text, cast.pronounce)):
-            key = sha(json.dumps([cast.engine, cast.model, voice.voice, voice.speed, piece]))
-            clip = cache / f"{key}.pcm"
-            if not clip.exists():
-                partial = clip.with_suffix(".part")
-                partial.write_bytes(synth(piece, voice))
-                partial.replace(clip)
-            audio += clip.read_bytes()
-        last = turn.speaker
-        print(f"\r{number}/{len(script.turns)} lines", end="", file=sys.stderr, flush=True)
-    print(file=sys.stderr)
-    ends = starts[1:] + [len(audio) / 2 / podcast.RATE]
-    return bytes(audio), list(zip(starts, ends, script.sections))
-
-
 # --- commands ----------------------------------------------------------------------
-
-def need_ffmpeg() -> None:
-    if not shutil.which("ffmpeg"):
-        raise ScriptError("ffmpeg is not installed (apt-get install ffmpeg / brew install ffmpeg)")
-
 
 def load(book: Book, path: Path, cast: Cast) -> tuple[Script, str]:
     script = parse(path.read_text("utf-8"), cast)
@@ -268,6 +56,20 @@ def load(book: Book, path: Path, cast: Cast) -> tuple[Script, str]:
     if not source.is_file():
         raise ScriptError(f"{path.name}: source {script.source} does not exist")
     return script, body(source.read_text("utf-8"))
+
+
+def draft(book: Book, chapter: Path, cast: Cast) -> Path:
+    """Write a chapter's narration script from its text and the notes for it."""
+    notes = book.audio / "notes" / chapter.with_suffix(".yml").name
+    made = pages.narrate(chapter, cast, pages.load_notes(notes), source=chapter.as_posix())
+    if made.pending:
+        raise ScriptError(f"{chapter} needs your words. Add these to {notes}:\n\n"
+                          + pages.describe(made.pending))
+    target = book.audio / "scripts" / chapter.with_suffix(".md").name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(made.script, "utf-8")
+    print(target)
+    return target
 
 
 def check(book: Book, path: Path, cast: Cast) -> tuple[Script, str]:
@@ -395,6 +197,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("check", "render"):
         sub.add_parser(name).add_argument("script", type=Path)
+    sub.add_parser("draft").add_argument("chapter", type=Path)
     status = sub.add_parser("status")
     status.add_argument("--recordings", type=Path,
                         help="check these recordings, such as a published audio/ folder, "
@@ -417,7 +220,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         book = Book(Path.cwd(), args.chapters, args.audio)
         cast = load_cast(book.audio / "cast.yml")
-        if args.command == "check":
+        if args.command == "draft":
+            draft(book, args.chapter, cast)
+        elif args.command == "check":
             check(book, args.script, cast)
         elif args.command == "render":
             render(book, args.script, cast)
