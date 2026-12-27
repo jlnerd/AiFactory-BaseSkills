@@ -82,8 +82,14 @@ NEEDS_YOU_TITLE = {
 
 CONTAINER_TITLE = r"^\[wayfinder:(map|qa)\b|\bepic\b|^\[wayfinder:questioning\b|^\[wayfinder:prototype\b"
 
-CLAIM_COMMENT = r"\*\*\[run-(single|multi)-phase-issue\]|\*\*\[wayfinder\]|^claiming #\d+|\bclaimed\b"
-BLOCKED_COMMENT = r"\*\*blocked\*\*|\bstill blocked\b|\bnot done\b|\bcould not\b"
+# A claim or report is recognised from the first line of the latest comment. A
+# runner header whose stage is in REPORT_COMMENT means the runner has stopped.
+RUNNER_HEADER = r"\*\*\[(?:run-(?:single|multi)-phase-issue|wayfinder)\]"
+CLAIM_COMMENT = rf"{RUNNER_HEADER}|^claiming #\d+|\bclaimed\b"
+REPORT_COMMENT = rf"^(?:{RUNNER_HEADER})?[\s*]*(?:done|partly done|blocked|update|reopened)\b"
+BLOCKED_COMMENT = (
+    r"(?:\*\*|\] )blocked\b|\bstill blocked\b|\bpartly done\b|\bdone \(partly\)|\bnot done\b|\bcould not\b"
+)
 
 FOLLOW_UP_RE = re.compile(r"^\[Follow-up:(?:([\w.-]+/[\w.-]+))?#(\d+)\]", re.I)
 WAYFINDER_RE = re.compile(r"^\[wayfinder:([a-z]+):(\d+):P([0-3])\]")
@@ -166,7 +172,8 @@ def flag_issue(issue: Issue, linked_prs: dict[str, list[dict]]) -> None:
 
     if issue.latest_comment:
         low_comment = issue.latest_comment.lower()
-        if re.search(CLAIM_COMMENT, low_comment, re.I | re.M):
+        head = low_comment.strip().split("\n", 1)[0]
+        if re.search(CLAIM_COMMENT, head, re.I) and not re.search(REPORT_COMMENT, head, re.I):
             issue.flags.append("in_progress:claim")
             issue.reasons["in_progress:claim"] = "latest comment is a runner or wayfinder claim"
         if re.search(BLOCKED_COMMENT, low_comment, re.I):
@@ -432,6 +439,28 @@ def cmd_selftest(args: argparse.Namespace) -> int:
         "Verify the streaming path",
         latest_comment="**[run-single-phase-issue]** Phase 2/6: Implement",
     )
+
+    fresh = {
+        "single-phase stage": "**[run-single-phase-issue] PR opened** · model: m",
+        "multi-phase phase": "**[run-multi-phase-issue] Phase 8/11: Docs** · iteration 1\n\n- done",
+        "wayfinder claim": "**[wayfinder] Claimed**",
+        "plain claim": "Claiming #9",
+    }
+    finished = {
+        "single-phase done": "**[run-single-phase-issue] Done** · model: m\n\n- claimed #9",
+        "multi-phase done": "**[run-multi-phase-issue] Done** · CI NOT RUN",
+        "partly done": "**[run-multi-phase-issue] Partly done** · PR #3 merged",
+        "done (partly)": "**[wayfinder] Done (partly)** · PR #3",
+        "blocked": "**[wayfinder] Blocked** · 11 of 32 verified",
+        "update": "**[wayfinder] Update** · PR #3",
+        "reopened": "**[wayfinder] Reopened** · model: m",
+    }
+    for name, comment in {**fresh, **finished}.items():
+        issue = mk("acme/delta", 9, "Verify the streaming path", latest_comment=comment)
+        flag_issue(issue, {})
+        check(f"claim flag: {name}", ("in_progress:claim" in issue.flags) == (name in fresh))
+        if name in ("partly done", "done (partly)", "blocked"):
+            check(f"partly_done flag: {name}", "partly_done" in issue.flags)
 
     issues = [rerun, feature, gpu, mapticket, child, thin, blockedi, withpr, claimed]
     prs = {"acme/gamma#8": [{"number": 88, "url": ""}]}
