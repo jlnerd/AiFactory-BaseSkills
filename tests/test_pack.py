@@ -31,6 +31,13 @@ class Pack(unittest.TestCase):
                     continue
                 self.assertTrue((file.parent / link).exists(), f"{file}: {link}")
 
+    def test_docs_site_lists_every_skill(self):
+        sidebar = (ROOT / "docs/.vitepress/skills.mts").read_text(encoding="utf-8")
+        index = (ROOT / "docs/skills/index.md").read_text(encoding="utf-8")
+        for name in SKILLS:
+            self.assertIn(f"'{name}'", sidebar, f"{name}: add it to docs/.vitepress/skills.mts")
+            self.assertIn(f"(./{name})", index, f"{name}: add it to docs/skills/index.md")
+
     def test_manifests_agree(self):
         market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
         claude_plugin = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
