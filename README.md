@@ -14,20 +14,41 @@ This repository is a Claude Code **plugin marketplace**. It currently publishes 
 
 ## Install
 
-In Claude Code (2.1.275 or later), run:
+### claude.ai and the Claude desktop app
 
-```
+This adds the plugin to your account, so you have it in chat, Cowork and Claude Code, including cloud sessions.
+
+1. Open [Customize > Plugins](https://claude.ai/customize/plugins).
+2. Select **Add > Add marketplace > Add from a repository** and enter `jlnerd/AiFactory-BaseSkills`.
+3. Add the `aifactory-base` plugin from that marketplace.
+4. Start a new session.
+
+### Claude Code
+
+Skip this if you added the plugin on claude.ai and Claude Code is signed in to the same account: it syncs on its own. A plugin installed this way stays on that machine.
+
+In a session (2.1.275 or later):
+
+```text
 /plugin install aifactory-base --marketplace jlnerd/AiFactory-BaseSkills
 ```
 
-On older versions, add the marketplace first and then install the plugin:
+From a shell or setup script (2.1.292 or later):
 
+```bash
+claude plugin install aifactory-base --marketplace jlnerd/AiFactory-BaseSkills
 ```
+
+On older versions, add the marketplace and then install:
+
+```text
 /plugin marketplace add jlnerd/AiFactory-BaseSkills
 /plugin install aifactory-base@aifactory-base
 ```
 
-Once installed, skills are namespaced by the plugin, for example `/aifactory-base:<skill-name>`. Claude can also invoke them on its own when a task matches a skill's description.
+### Check that it worked
+
+Skills are named after the plugin, for example `/aifactory-base:big-plan`. Type `/` to see them, or run `claude plugin list` in a shell.
 
 ## Skills
 

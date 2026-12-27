@@ -8,6 +8,8 @@ The base plugin of the [AiFactory BaseSkills](https://github.com/jlnerd/AiFactor
 /plugin install aifactory-base --marketplace jlnerd/AiFactory-BaseSkills
 ```
 
+For claude.ai, the desktop app and older Claude Code versions, see the [install guide](https://jlnerd.github.io/AiFactory-BaseSkills/guide/install).
+
 Skills are invoked as `/aifactory-base:<skill-name>`, or picked up automatically by Claude when a task matches a skill's description. No setup or credentials are needed; `podcast`, `text-to-speech` and `audiobook` also need `ffmpeg` and `uv`.
 
 ## Skills
