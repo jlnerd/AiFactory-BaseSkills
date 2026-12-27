@@ -89,3 +89,7 @@ Issues and pull requests are welcome. Every pull request must pass the **Validat
 ## License
 
 [Apache License 2.0](LICENSE)
+
+## About the author
+
+Learn more about John Leonard on his [Portfolio page](https://jlnerd.github.io/Portfolio/).
