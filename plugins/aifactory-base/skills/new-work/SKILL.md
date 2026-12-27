@@ -129,12 +129,26 @@ Aim for about 12 cards in all. Each states:
 
 ## 3. Ask
 
-Publish the report first, so the cards have a link behind them, then ask with the
-question tool (`AskUserQuestion` in Claude Code, `ask_question` in Antigravity,
-or whatever the session offers): up to 4 questions a round, multi-select,
-recommended option first, the trade-off in each description. Never dump the cards
-as chat text when a question tool exists. A declined theme is ranked down and
-annotated, never hidden.
+Publish the report first, so the cards have a link behind them, then **interview
+the user one card at a time**, in rank order. Each question is about exactly one
+card and asks whether to pick it: ask, wait for the answer, then ask the next.
+Never bundle cards into one question, offer ready-made sets, or use multi-select.
+
+Use the question tool (`AskUserQuestion` in Claude Code, `ask_question` in
+Antigravity, a decision card, or whatever the session offers). Say which card it
+is ("Card 3 of 12"), what it is, the main trade-off and your recommendation, with
+the report linked. The options are:
+
+- **Pick it** (verdict `chose`)
+- **Not now** (verdict `deferred`)
+- **Decline** (verdict `declined`)
+
+Ask about every card unless the user says to stop; cards not asked about get no
+verdict. If they answer several at once, record those and carry on with the next
+unanswered one. Without a question tool, still ask one card per message. A
+declined theme is ranked down and annotated, never hidden.
+
+File nothing and start nothing until the interview is over.
 
 **Unattended runs** stop here: publish the report, notify the user, and wait.
 File nothing and start nothing without an answer.
