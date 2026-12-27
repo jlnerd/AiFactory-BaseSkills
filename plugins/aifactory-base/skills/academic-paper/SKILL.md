@@ -137,6 +137,8 @@ order figures and tables, method, experiments, related work, introduction,
 conclusion, abstract, title. The source is `paper/paper.md`; each result number is
 a `{{res:...}}` token filled from `results/`, never typed. Empirical data plots
 come from experiment-report's `figures.py`, light and dark, in `paper/figures/`.
+**Every paper, research reviews included, has figures that explain its concepts** (at least 2,
+usually 3 to 6), not only result plots; only the user can waive them.
 For maps, schematic diagrams, cutaways and timelines, follow
 [references/visuals.md](references/visuals.md) (inline SVG with theme CSS
 variables, real vector coastlines via `scripts/project_map.py`, and controls
@@ -174,6 +176,7 @@ Each accepted concern becomes an `implement` ticket (new experiments first, then
 text), answered in `rebuttal.md`; a new `qa` round follows. **Exit bar, all of it:**
 
 - the checkers pass, and every citation they could not check was verified by hand;
+- the figures explain the paper's main concepts and pass the visual QA gate;
 - a clean checkout plus the data script reproduces the reported numbers within
   stated tolerance;
 - no major concern in the ledger is open;
