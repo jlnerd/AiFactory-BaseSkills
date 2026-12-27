@@ -46,7 +46,7 @@ latest.
 
 Pandoc Markdown, built by `build_paper.py`:
 
-- `# Title`, then the podcast block, authors, `## Abstract`, numbered sections,
+- `# Title`, then the readout block ([readout.md](readout.md)), authors, `## Abstract`, numbered sections,
   `## References` followed by `::: {#refs}` and `:::`, then any appendix.
 - Citations `[@key]` from `refs.bib`; math `$x$` and `$$...$$`.
 - A result is `{{res:main.accuracy}}`, from `results/main.json`:

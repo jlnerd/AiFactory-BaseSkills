@@ -22,9 +22,9 @@ Titles and types as in wayfinder. P0 unless noted. `<-` means "blocked by".
 | Related work | implement (P1) | research |
 | Introduction, conclusion, abstract, title | implement | other sections |
 | Peer review and QA, round 1 | qa | everything |
-| Podcast at the top of the paper | implement (P1) | qa passed |
+| Readout at the top of the paper | implement (P1) | qa passed |
 
-The podcast is made after the last QA round, so it matches the final paper.
+The readout ([readout.md](readout.md)) is made after the last QA round, so it matches the final paper.
 Add it when QA passes, run it and check the page; it needs no new QA round. Then
 run wayfinder's `report` ticket for the presentation and close the map.
 

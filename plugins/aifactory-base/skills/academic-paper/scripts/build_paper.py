@@ -2,11 +2,13 @@
 """Build paper.md into one self-contained HTML page, black by default.
 
     python3 build_paper.py paper/paper.md --results results [-o paper/paper.html]
-        [--link-audio]
+        [--link-audio] [--narration paper/readout/paper.md]
 
 Fills result values, numbers figures and tables, and lets pandoc format the
 citations from refs.bib (beside paper.md) and the math as MathML. Figures and the
-podcast are inlined. Needs ``pandoc``. The page styling is experiment-report's.
+readout are inlined.
+``--narration`` also writes the Markdown with result values and numbers filled in, which is what
+the readout reads. Needs ``pandoc``. The page styling is experiment-report's.
 """
 
 from __future__ import annotations
@@ -21,15 +23,20 @@ from paperlib import expand, load_results, pandoc
 sys.path.append(str(Path(__file__).resolve().parents[2] / "experiment-report" / "scripts"))
 from render_html import page  # noqa: E402
 
-PAPER_CSS = """<style>.podcast{margin:1.5em 0} figure{margin:1.5em 0}
+PAPER_CSS = """<style>.readout,.podcast{margin:1.5em 0} figure{margin:1.5em 0}
 .csl-entry{margin:0 0 .7em;overflow-wrap:anywhere} math[display=block]{overflow-x:auto}
-@media print{.podcast{display:none} h2,h3{break-after:avoid} img,table,figure{break-inside:avoid}}</style>"""
+@media print{.readout,.podcast{display:none} h2,h3{break-after:avoid} img,table,figure{break-inside:avoid}}</style>"""
 
 
-def build(source: Path, results: Path, link_audio: bool = False) -> str:
+def filled(source: Path, results: Path) -> str:
     text, problems = expand(source.read_text(encoding="utf-8"), load_results(results))
     if problems:
         raise ValueError("; ".join(problems))
+    return text
+
+
+def build(source: Path, results: Path, link_audio: bool = False) -> str:
+    text = filled(source, results)
     bib = source.parent / "refs.bib"
     args = ["-t", "html5", "--mathml", "--wrap=none"]
     if bib.is_file():
@@ -48,9 +55,13 @@ def main() -> int:
     parser.add_argument("--results", type=Path, required=True)
     parser.add_argument("-o", "--output", type=Path)
     parser.add_argument("--link-audio", action="store_true", help="do not inline the audio")
+    parser.add_argument("--narration", type=Path, help="also write the filled-in Markdown here")
     args = parser.parse_args()
     output = args.output or args.paper.with_suffix(".html")
     try:
+        if args.narration:
+            args.narration.parent.mkdir(parents=True, exist_ok=True)
+            args.narration.write_text(filled(args.paper, args.results), encoding="utf-8")
         output.write_text(build(args.paper, args.results, args.link_audio), encoding="utf-8")
     except (OSError, ValueError, KeyError) as error:
         print(f"error: {error}", file=sys.stderr)

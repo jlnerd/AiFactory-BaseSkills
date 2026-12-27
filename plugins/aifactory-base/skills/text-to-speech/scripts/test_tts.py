@@ -46,6 +46,44 @@ def tone(text, voice):
                     for i in range(speech.RATE // 4))
 
 
+PAPER = """# A Study
+
+<div class="paper-meta">
+
+**Ann** · 9 min read
+
+</div>
+
+::: info Abstract
+We test it [1, 2].
+:::
+
+## Method {#sec:method}
+
+Errors fall by $\\alpha \\le 2$ here [@smith2020, p. 3]. Mail ann@example.com.
+
+![Error curve](curve.svg){#fig:a width=80%}
+
+## References
+
+1. A. "B."
+
+## Appendix
+
+More.
+"""
+
+
+class PaperTest(unittest.TestCase):
+    def test_paper_mode_reads_the_argument_only(self):
+        found = pages.markdown_blocks(PAPER, paper=True)
+        said = [pages.speakable(b.text) for b in found if b.kind not in pages.VISUAL]
+        self.assertEqual(said, ["A Study.", "Abstract.", "We test it.", "Method.",
+                                "Errors fall by alpha at most 2 here. Mail ann@example.com.",
+                                "Appendix.", "More."])
+        self.assertEqual([b.kind for b in found if b.kind in pages.VISUAL], ["image"])
+
+
 class PageTest(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

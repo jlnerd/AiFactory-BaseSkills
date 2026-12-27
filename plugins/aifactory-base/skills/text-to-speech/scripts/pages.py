@@ -59,15 +59,45 @@ REGIONS = [
     ("code", re.compile(r"^[ \t]*(```|~~~)[^\n]*\n.*?^[ \t]*\1[ \t]*$", re.S | re.M)),
     (None, re.compile(r"<!--.*?-->|<(script|style)\b.*?</\1>", re.S)),
     ("equation", re.compile(r"^[ \t]*\$\$.*?\$\$[ \t]*$", re.S | re.M)),
-    ("figure", re.compile(r"<([A-Z]\w*Figure|figure)\b[^>]*?(?:/>|>.*?</\1>)", re.S)),
+    ("figure", re.compile(r"<([A-Z]\w*Figure|figure|picture)\b[^>]*?(?:/>|>.*?</\1>)", re.S)),
     ("figure", re.compile(r"<svg\b.*?</svg>", re.S)),
     ("table", re.compile(r"<table\b.*?</table>", re.S)),
-    ("image", re.compile(r"^[ \t]*(?:!\[[^\]]*\]\([^)]*\)|<img\b[^>]*>)[ \t]*$", re.M)),
+    ("image", re.compile(r"^[ \t]*(?:!\[[^\]]*\]\([^)]*\)(?:\{[^}\n]*\})?|<img\b[^>]*>)[ \t]*$", re.M)),
 ]
 
 
-def markdown_blocks(text: str) -> list[Block]:
-    text = body(text)
+# --- papers ------------------------------------------------------------------------
+
+FURNITURE = re.compile(r"^<div class=\"(?:paper-meta|podcast|readout)\">.*?^</div>[ \t]*$", re.S | re.M)
+BACK_MATTER = re.compile(r"^(#{1,6})[ \t]+(?:\d+\.?[ \t]+)?(?:References|Bibliography|How to Cite)\b"
+                         r"[^\n]*\n.*?(?=^(?!\1#)#{1,6}[ \t]|\Z)", re.S | re.M | re.I)
+NUMBERED = re.compile(r"[ \t]?\[\d+(?:[ \t]*[,–-][ \t]*\d+)*\](?![(:\[])")
+CITEKEY = re.compile(r"[ \t]?\[[^\[\]\n]*(?<![\w.])@[\w][^\[\]\n]*\]")
+TEX = {"times": "times", "cdot": "times", "le": "at most", "leq": "at most", "ge": "at least",
+       "geq": "at least", "approx": "about", "sim": "about", "pm": "plus or minus",
+       "to": "to", "rightarrow": "to", "sum": "the sum of", "infty": "infinity"}
+
+
+def _maths(match: re.Match) -> str:
+    """Inline TeX as words: Greek letters and common operators, markup dropped."""
+    text = re.sub(r"\\(?:mathrm|mathbf|mathit|text|operatorname)\b", "", match[1])
+    text = re.sub(r"\\([A-Za-z]+)", lambda m: f" {TEX.get(m[1], m[1])} ", text)
+    text = text.replace("=", " equals ").replace("<", " less than ").replace(">", " greater than ")
+    return " ".join(re.sub(r"[{}\\]", "", text.replace("^", " to the ").replace("_", " ")).split())
+
+
+def paper_text(text: str) -> str:
+    """A paper as it is read aloud: no byline block, citation marks or reference list."""
+    text = FURNITURE.sub("", text.replace("\r\n", "\n"))
+    text = re.sub(r"^:::+[ \t]*\w+[ \t]+Abstract[ \t]*$", "## Abstract", text, flags=re.M | re.I)
+    text = BACK_MATTER.sub("", text)
+    text = CITEKEY.sub("", NUMBERED.sub("", text))
+    text = re.sub(r"[ \t]*\{[#.][^}\n]*\}[ \t]*$", "", text, flags=re.M)
+    return re.sub(r"(?<![$\\\w])\$(?![\s$])([^$\n]+?)(?<![\s\\])\$(?![\w$])", _maths, text)
+
+
+def markdown_blocks(text: str, paper: bool = False) -> list[Block]:
+    text = paper_text(body(text)) if paper else body(text)
     held_regions: list[Block] = []
 
     def hold(kind):
@@ -188,7 +218,7 @@ def html_blocks(text: str) -> list[Block]:
     return parser.blocks
 
 
-def blocks(path: Path) -> list[Block]:
+def blocks(path: Path, paper: bool = False) -> list[Block]:
     text = path.read_text("utf-8")
     suffix = path.suffix.lower()
     if suffix in (".html", ".htm"):
@@ -196,7 +226,7 @@ def blocks(path: Path) -> list[Block]:
     if suffix == ".txt":
         return [Block("text", " ".join(p.split())) for p in re.split(r"\n\s*\n", body(text))
                 if p.strip()]
-    return markdown_blocks(text)
+    return markdown_blocks(text, paper)
 
 
 # --- words as a voice should say them ----------------------------------------------
@@ -249,18 +279,19 @@ def _lines(note: str, cast: Cast) -> list[tuple[str, str]]:
 
 
 def narrate(path: Path, cast: Cast, notes: dict[str, str] | None = None, *, source: str = "",
-            clean=speakable, dialogue: bool | None = None) -> Narration:
+            clean=speakable, dialogue: bool | None = None, paper: bool = False) -> Narration:
     """The narration script for a page, plus whatever the notes don't cover yet.
 
     `clean` turns a block's text into spoken words; a repository with its own reading rules passes
     its own. `dialogue` asks who speaks every quoted line; by default it does when the cast has
-    characters. A block still lacking a note is read with its fallback: a table row by row, a figure
+    characters. `paper` leaves out a paper's byline block, citation marks and reference list.
+    A block still lacking a note is read with its fallback: a table row by row, a figure
     not at all.
     """
     notes = notes or {}
     if dialogue is None:
         dialogue = len({v.voice for v in cast.voices.values()}) > 1
-    found = blocks(path)
+    found = blocks(path, paper)
     heading = next((b for b in found if b.kind == "heading"), None)
     front = re.match(r"---\n(?:.*\n)*?title: *(.+?) *\n(?:.*\n)*?---\n",
                      path.read_text("utf-8"))

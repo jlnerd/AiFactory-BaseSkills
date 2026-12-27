@@ -1,6 +1,6 @@
 ---
 name: academic-paper
-description: Take a research idea to a submission-ready academic paper (NeurIPS, ICML, ICLR style, or a journal such as Nature or Science) by wrapping the wayfinder skill - a charted map, default research rounds, a frozen protocol, experiments with their own reports, the written paper, then simulated peer review and reproduction looped with fixes until it holds up. Ships the paper as one HTML page with a podcast at the top, exportable to PDF. Also covers research-review papers (a sourced literature or evidence synthesis with no experiments) through references/review-paper.md. Use when the user asks for an academic, conference or journal paper, or for research that reads like full academic papers. Runs for a long time and, like wayfinder, merges to the default branch without asking after the user's one go.
+description: Take a research idea to a submission-ready academic paper (NeurIPS, ICML, ICLR style, or a journal such as Nature or Science) by wrapping the wayfinder skill - a charted map, default research rounds, a frozen protocol, experiments with their own reports, the written paper, then simulated peer review and reproduction looped with fixes until it holds up. Ships the paper as one HTML page with a spoken readout of it at the top, exportable to PDF. Also covers research-review papers (a sourced literature or evidence synthesis with no experiments) through references/review-paper.md. Use when the user asks for an academic, conference or journal paper, or for research that reads like full academic papers. Runs for a long time and, like wayfinder, merges to the default branch without asking after the user's one go.
 argument-hint: "[research idea | map issue number or URL] [owner/repo] [venue]"
 disable-model-invocation: true
 ---
@@ -12,7 +12,7 @@ destination. **Read wayfinder's SKILL.md first and follow all of it**: the map,
 ticket types, delegation, the go gate, one implement ticket at a time, and the QA
 loop. This file only adds to it or, where it says so, replaces a step. Also use
 [`experiment-report`](../experiment-report/SKILL.md) for every experiment and
-[`podcast`](../podcast/SKILL.md) for the episode.
+[`text-to-speech`](../text-to-speech/SKILL.md) for the spoken version.
 
 Request: `$ARGUMENTS`
 
@@ -56,12 +56,12 @@ papers/<slug>/
   literature/        # search-log.md, one note per key paper
   experiments/<id>-<name>/   # an experiment-report folder each
   results/*.json     # the numbers the paper uses
-  paper/             # paper.md, refs.bib, figures/, podcast/, paper.html (built)
+  paper/             # paper.md, refs.bib, figures/, readout/, paper.html (built)
   reviews/round-<n>/ # reviews, rebuttal.md, checker output
   tools/             # copies of the scripts the sessions run
 ```
 
-**The deliverable is `paper/paper.html`:** one self-contained page, podcast at the
+**The deliverable is `paper/paper.html`:** one page, a readout of the paper at the
 top. A PDF is an export on request.
 
 ## 1. Chart
@@ -188,21 +188,17 @@ after. Keep wayfinder's stall guard too. Only the user can lower the bar.
 
 ## 6. Ship
 
-This replaces wayfinder's "Report and present" for the report and podcast:
+This replaces wayfinder's "Report and present" for the report and audio:
 `paper.html` is the report. The `report` ticket is blocked by the last `qa` round;
-run the podcast ticket first, then `report`, which builds only the presentation
+run the readout ticket first, then `report`, which builds only the presentation
 (as [wayfinder's report brief](../wayfinder/references/report.md) says, never
 published). Close the map after it.
 
-- **Podcast:** make the episode from the final paper as
-  [experiment-report's podcast settings](../experiment-report/references/podcast.md)
-  describe, but 6 to 10 minutes, in `paper/podcast/`. Put the player and link
-  directly under the title of `paper.md`, inside `<div class="podcast">` with a
-  blank line after the opening tag and before the closing one (so it is left out
-  of a PDF). A fresh agent checks the transcript against the final paper.
-- **Build** `paper.html` from a clean tree and run `check_render.py` on it again.
-  Deliver it as experiment-report's "Delivering to a reader" says
-  (`build_paper.py --link-audio` for a hosted page).
+- **Readout:** every paper gets a spoken version of its own text, unless the user says not to.
+  Follow [references/readout.md](references/readout.md): record the final paper with
+  `text-to-speech`, explain each figure, table and equation, and put the player under the title.
+- **Build** `paper.html` from a clean tree with `--link-audio` and run `check_render.py` on it
+  again. The page plays `readout/paper.mp3` from beside it, so deliver the two together.
 - **PDF, only if asked:** `python3 <skill>/scripts/html_to_pdf.py paper/paper.html`.
   It is a reading copy. NeurIPS, ICML, ICLR and many journals require their own
   template, so before submitting to one, say so and offer a conversion ticket.
@@ -214,7 +210,7 @@ Simulated reviewers are not peer review. Never say the paper will be accepted.
 
 ## Dependencies
 
-`pandoc` (citations and MathML), experiment-report's and podcast's tools, and
+`pandoc` (citations and MathML), experiment-report's and text-to-speech's tools, and
 Chromium with Playwright for the render check and PDF export. No LaTeX. The
 checkers need Python and pandoc; `check_citations.py` also needs network access
 to Crossref, arXiv and OpenAlex.
