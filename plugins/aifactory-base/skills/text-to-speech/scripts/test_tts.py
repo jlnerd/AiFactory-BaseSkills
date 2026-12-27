@@ -1,0 +1,156 @@
+"""Offline tests: `uv run --with pyyaml python test_tts.py` (rendering needs ffmpeg)."""
+
+import math
+import os
+import shutil
+import struct
+import tempfile
+import unittest
+from pathlib import Path
+
+import pages
+import speech
+import tts
+
+PAGE = """---
+title: ignored
+---
+# The Door
+
+Mara stopped at the [door](https://example.com/door).[^1] It was __not__ locked, see PR #12.
+
+"Who is there?" she said.
+
+| Room | Keys |
+|------|------|
+| Hall | 2    |
+
+![A floor plan](plan.png)
+
+```python
+# not a heading
+print("hello")
+```
+
+[^1]: A note.
+"""
+CAST = """narrator: { voice: bf_emma }
+characters:
+  Mara: { voice: af_heart }
+"""
+
+
+def tone(text, voice):
+    pitch = 200 + sum(map(ord, voice.voice)) % 300
+    return b"".join(struct.pack("<h", int(8000 * math.sin(pitch * i / 3800)))
+                    for i in range(speech.RATE // 4))
+
+
+class PageTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(self.tmp)
+        self.audio = Path("audio")
+        self.page = self.write("docs/door.md", PAGE)
+
+    def write(self, name, text):
+        path = Path(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, "utf-8")
+        return path
+
+    def build(self, **options):
+        return tts.build(self.page, self.audio, tts.cast_for(self.audio), options.get("dialogue"))
+
+    def note(self, notes):
+        self.write("audio/notes/docs/door.yml",
+                   "".join(f"{k}: |\n" + "".join(f"  {x}\n" for x in v.splitlines())
+                           for k, v in notes.items()))
+
+    def test_wording_is_kept_and_markup_dropped(self):
+        script = self.build().script
+        self.assertIn("Narrator: Mara stopped at the door. It was not locked, see PR number 12.",
+                      script)
+        self.assertIn("title: The Door", script)
+        self.assertNotIn("example.com", script)
+        self.assertNotIn("print", script)
+        self.assertNotIn("A note", script)
+        speech.parse(script, tts.cast_for(self.audio))  # nothing unspeakable is left
+
+    def test_shown_blocks_wait_for_words_then_use_them(self):
+        made = self.build()
+        self.assertEqual([b.kind for b, _ in made.pending], ["table", "image", "code"])
+        self.assertIn("Narrator: Room: Hall. Keys: 2.", made.script)
+        self.note({b.id: f"About the {b.kind}." for b, _ in made.pending})
+        made = self.build()
+        self.assertEqual(made.pending, [])
+        self.assertIn("Narrator: About the image.", made.script)
+        self.assertNotIn("Room:", made.script)
+        self.write("docs/door.md", PAGE.replace("| Hall | 2    |", "| Hall | 3    |"))
+        self.assertEqual([b.kind for b, _ in self.build().pending], ["table"])
+
+    def test_dialogue_is_labelled_without_changing_a_word(self):
+        self.write("audio/cast.yml", CAST)
+        (line,) = [b for b, need in self.build().pending if need == "speakers"]
+        self.note({line.id: 'Mara: "Who is there?"\nNarrator: she said.'})
+        self.assertIn('Mara: "Who is there?"', self.build().script)
+        self.note({line.id: "Mara: Who goes there?\nNarrator: she said."})
+        with self.assertRaisesRegex(speech.ScriptError, "exact words"):
+            self.build()
+
+    def test_quotes_stay_with_the_narrator_without_a_cast(self):
+        self.assertNotIn("speakers", [need for _, need in self.build().pending])
+
+    def test_speaker_labels_in_the_page_are_used(self):
+        self.write("audio/cast.yml", CAST)
+        self.write("docs/door.md", "# Talk\n\nMara: Hello there.\n")
+        self.assertIn("Mara: Hello there.", self.build().script)
+
+    def test_player_goes_under_the_title_and_leaves_the_text_alone(self):
+        before = speech.body(self.page.read_text())
+        script = self.build().script
+        self.assertEqual(pages.add_player(self.page, "door.mp3", "door.txt"), "added")
+        text = self.page.read_text()
+        self.assertLess(text.index("# The Door"), text.index("<audio"))
+        self.assertLess(text.index("<audio"), text.index("Mara stopped"))
+        self.assertEqual(speech.body(text), before)
+        self.assertEqual(self.build().script, script)
+        self.assertEqual(pages.add_player(self.page, "door.mp3", "door.txt"), "unchanged")
+        self.assertEqual(pages.add_player(self.page, "new.mp3", "new.txt"), "updated")
+        self.assertEqual(self.page.read_text().count("<audio"), 1)
+
+    def test_a_page_with_its_own_player_is_left_alone(self):
+        page = self.write("a.md", '# A\n\n<PodcastPlayer src="/a.mp3" />\n')
+        self.assertEqual(pages.add_player(page, "a.mp3", "a.txt"), "has its own player")
+
+    def test_html(self):
+        page = self.write("a.html", "<html><head><title>T</title></head><body><nav>Menu</nav>"
+                          "<h1>A page</h1><p>One &amp; <b>two</b>.</p><table><tr><td>9</td></tr>"
+                          "</table><script>x()</script></body></html>")
+        made = tts.build(page, self.audio, tts.cast_for(self.audio), None)
+        self.assertIn("Narrator: One & two.", made.script)
+        self.assertNotIn("Menu", made.script)
+        self.assertEqual([b.kind for b, _ in made.pending], ["table"])
+        self.assertEqual(pages.add_player(page, "a.mp3", "a.txt", link_only=True), "added")
+        self.assertIn('</h1>\n<!-- tts-player -->\n<p>', page.read_text())
+        self.assertEqual(tts.build(page, self.audio, tts.cast_for(self.audio), None).script,
+                         made.script)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+    def test_render_and_status(self):
+        cast = tts.cast_for(self.audio)
+        with self.assertRaisesRegex(speech.ScriptError, "needs your words"):
+            tts.render(self.page, self.audio, cast, synth=tone)
+        out = self.audio / "out"
+        self.assertEqual(tts.problem(self.page, self.audio, cast, out), "not recorded")
+        target = tts.render(self.page, self.audio, cast, skip_pending=True, synth=tone)
+        self.assertTrue(target.with_suffix(".txt").is_file())
+        self.assertEqual(tts.problem(self.page, self.audio, cast, out), "")
+        self.write("docs/door.md", PAGE.replace("stopped", "waited"))
+        self.assertEqual(tts.problem(self.page, self.audio, cast, out), "the page changed")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -7,7 +7,10 @@ argument-hint: "[files, folder, URL or topic] [length, audience, tone]"
 # Podcast
 
 Turn whatever the user points at into an episode they can listen to. You write the script; no LLM
-API or key is needed. `scripts/podcast.py` does the speech and the audio. The pipeline follows
+API or key is needed. This is the conversation form of
+[`text-to-speech`](../text-to-speech/SKILL.md), which supplies the voices and audio: you write new
+words about a source here, and it reads a page's own words. `scripts/podcast.py` renders the
+episode. The pipeline follows
 [Podcastfy](https://github.com/souzatharsis/podcastfy) (dialogue roles, segmented long-form
 writing, one synthesis call per turn); see the plugin's `NOTICE.md`.
 
@@ -78,7 +81,10 @@ person.
 
 ## 5. Hand it over
 
+When the episode is about a page the user publishes, put its player at the top of that page as
+[text-to-speech](../text-to-speech/SKILL.md) step 5 says.
+
 Send the MP3 and transcript to the user (`SendUserFile` in Claude Code when available, otherwise give the paths or attach as user-facing files in Antigravity).
 Say the length, the engine, what was left out, and anything you could not verify. You can't hear
-the audio, so say which names or terms are worth a listen. Publishing it anywhere is the user's
-call.
+the audio, so say which names or terms are worth a listen. Publishing it anywhere beyond that page
+is the user's call.
