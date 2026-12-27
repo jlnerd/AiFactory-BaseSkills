@@ -74,7 +74,8 @@ of the same row differ, use the newest and bring the others up to date.
    manual step), `container` (map, QA, epic and decision tickets, which are not
    units of work), `blocked`, `assigned`, `in_progress:pr` and
    `in_progress:claim` (**finish the pull request; never restart the issue**),
-   `partly_done` and `thin`. Flags narrow what gets asked about; they never
+   `partly_done` and `thin`. A runner's `Done`, `Partly done`, `Blocked`,
+   `Update` or `Reopened` report is not a claim. Flags narrow what gets asked about; they never
    delete a candidate.
 2. **Research each repository** following
    [references/repo-scan.md](references/repo-scan.md): in this context for one
