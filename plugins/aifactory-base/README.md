@@ -16,6 +16,7 @@ Skills are invoked as `/aifactory-base:<skill-name>`, or picked up automatically
 
 | Skill | What it does |
 | --- | --- |
+| [`new-work`](skills/new-work/SKILL.md) | Finds the next work worth doing in a repository or across a project, ranks it, files what you pick and asks before starting sessions. Preferences are kept in each repository. |
 | [`plan-through-questioning`](skills/plan-through-questioning/SKILL.md) | Interviews you in rounds until a plan, design, or loose idea is fully worked out, offering concept mockups when the idea is a new game. Adapted from Matt Pocock's `grill-me`; see [NOTICE.md](NOTICE.md). |
 | [`big-plan`](skills/big-plan/SKILL.md) | Has an Opus sub-agent write a multi-part SDLC plan for a task: requirements, design, implementation, simplify and performance passes, tests, security, docs, and live QA that loops back until it passes. The plan is never committed. |
 | [`run-multi-phase-issue`](skills/run-multi-phase-issue/SKILL.md) | Takes a GitHub issue to a merged pull request by orchestrating one fresh-context sub-agent per SDLC phase (plan, implement, simplify, performance, tests, security, docs, live QA, ship, review, review response, integrate learnings, merge, follow-ups), with a prefixed progress comment per phase. Merges automatically when CI is green and review is resolved. |

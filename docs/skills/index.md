@@ -6,6 +6,7 @@ Each page is generated from the skill's own `SKILL.md`.
 
 | Skill | What it does |
 | --- | --- |
+| [new-work](./new-work) | Finds and ranks the next work worth doing, then files what you pick |
 | [plan-through-questioning](./plan-through-questioning) | Interviews you in rounds until a plan or idea is fully worked out |
 | [big-plan](./big-plan) | Has an Opus sub-agent write a full development plan for a task |
 
