@@ -10,6 +10,8 @@ This repository is a Claude Code **plugin marketplace**. It currently publishes 
 
 > **Status:** early. The marketplace and plugin are in place, and the first skills, `plan-through-questioning`, `big-plan`, `run-multi-phase-issue`, `run-single-phase-issue`, `performance-review-and-fix`, `integrate-learnings`, `wayfinder`, `podcast`, `text-to-speech`, `audiobook`, `experiment-report`, `academic-paper` and `html-presentation`, have been added.
 
+**Docs:** <https://jlnerd.github.io/AiFactory-BaseSkills/>
+
 ## Install
 
 In Claude Code (2.1.275 or later), run:
@@ -55,6 +57,7 @@ Once installed, skills are namespaced by the plugin, for example `/aifactory-bas
 │       │   └── plugin.json       # plugin manifest: name, version, metadata
 │       ├── skills/               # one folder per skill, each with a SKILL.md
 │       └── README.md
+├── docs/                         # VitePress site
 ├── .github/workflows/validate.yml  # CI: validates the marketplace and every plugin
 └── LICENSE
 ```
@@ -66,13 +69,17 @@ Validate the marketplace and plugin locally with the Claude Code CLI, the same c
 ```bash
 claude plugin validate --strict .
 claude plugin validate --strict plugins/aifactory-base
+python3 tests/test_pack.py
+npm ci && npm run docs:build
 ```
+
+Preview the docs with `npm run docs:dev`. The site is served from the `gh-pages` branch.
 
 ### Adding a skill
 
 1. Create `plugins/aifactory-base/skills/<skill-name>/SKILL.md` with YAML frontmatter containing `name` and `description`. The description is what Claude matches requests against, so say *when* to use the skill.
 2. Put any supporting files (scripts, references, templates) in the same skill folder.
-3. Run the validation commands above.
+3. Add the skill to `docs/.vitepress/skills.mts` and `docs/skills/index.md`, then run the commands above.
 4. Bump `version` in `plugins/aifactory-base/.claude-plugin/plugin.json` following [semver](https://semver.org).
 
 ## Contributing

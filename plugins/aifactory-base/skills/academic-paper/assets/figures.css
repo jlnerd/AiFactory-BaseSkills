@@ -1,5 +1,5 @@
 /* Research figure & inline SVG styling.
-   Kept outside theme/viking/ so sync-theme from VikingsSeries never overwrites it.
+   Kept outside theme/norse/ so sync-theme from NorseAmericaSeries never overwrites it.
    Colors automatically track linen (light) and night sea (dark). */
 
 :root {
