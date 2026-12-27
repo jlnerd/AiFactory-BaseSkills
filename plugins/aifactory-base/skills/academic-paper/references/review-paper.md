@@ -121,10 +121,9 @@ and mark the old entry superseded rather than leaving two answers.
   their text. Tell any other project thread that links to them.
 - Add a log section to the fact-check file: what was reviewed, how many errors,
   what was reversed, what is still unverified, and what was not written.
-- If the repository offers audio readouts, strip `<ResearchFigure>` / inline SVG
-  blocks in the narration script so captions and SVG labels are skipped. Long
-  papers take about as long to record as they run; say how many hours it will be,
-  record in batches, and publish the text first.
+- Record each paper's readout ([readout.md](readout.md)). A figure is explained in the notes, never
+  read as SVG labels. Long papers take about half their running time to record; say how long it
+  will be, record in batches, and publish the text first.
 - Say plainly in the report what was read only as an abstract and what no source
   could be found for.
 
