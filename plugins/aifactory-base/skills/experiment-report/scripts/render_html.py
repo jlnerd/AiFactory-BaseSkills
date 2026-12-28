@@ -78,7 +78,6 @@ addEventListener('themechange',paint)})();
 DIAGRAMS = """
 (function(){var nodes=document.querySelectorAll('.mermaid');nodes.forEach(function(n){n.dataset.src=n.textContent});
 var queue=Promise.resolve();
-function partner(img){return img.className==='light'?img.nextElementSibling:img.previousElementSibling}
 function paint(){var theme=document.documentElement.dataset.reportTheme;
 nodes.forEach(function(n){n.removeAttribute('data-processed');n.textContent=n.dataset.src});
 mermaid.initialize({startOnLoad:false,theme:theme==='light'?'default':'dark'});
@@ -165,7 +164,7 @@ def page(body: str, title: str, base: Path, link_audio: bool = False) -> str:
                                (docs_theme.FALLBACK_LIGHT, docs_theme.FALLBACK_DARK, "auto"))
     names = docs_theme.REPORT_NAMES
     style = (docs_theme.theme_css(light, dark, names) + CSS
-             + PRINT.format(light=";".join(f"{name}:{light[key]}" for key, name in names.items())))
+             + PRINT.format(light=docs_theme.css_variables(light, names)))
     toggle = "" if appearance.startswith("force-") else TOGGLE
     return (f'<!doctype html><html lang="en" data-report-theme="{docs_theme.starting_theme(appearance)}" '
             f'data-appearance="{appearance}"><head><meta charset="utf-8">'

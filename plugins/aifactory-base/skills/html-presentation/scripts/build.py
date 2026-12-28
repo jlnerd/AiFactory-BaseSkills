@@ -130,8 +130,8 @@ def _checked(colors: dict) -> dict:
 
 
 def choose_colors(template: dict, theme: docs_theme.DocsTheme | None,
-                  style: str | None) -> tuple[dict, dict | None, str, str]:
-    """(light, dark, appearance, source); ``dark`` is None for a deck with one fixed theme."""
+                  style: str | None) -> tuple[dict, dict | None, str, str, bool]:
+    """(light, dark, appearance, source, from the docs site); ``dark`` is None for one fixed theme."""
     colors = template.get("colors", {})
     paired = set(colors) == {"light", "dark"}
     use_docs = style == "docs" or (style is None and theme and template.get("palette") != "template")
@@ -150,7 +150,7 @@ def choose_colors(template: dict, theme: docs_theme.DocsTheme | None,
             light, dark, appearance = _checked(colors), None, "fixed"
     if appearance in ("force-light", "force-dark"):
         light, dark = (dark if appearance == "force-dark" else light), None
-    return light, dark, appearance, source
+    return light, dark, appearance, source, bool(use_docs)
 
 
 def _is_dark(color: str) -> bool:
@@ -165,7 +165,7 @@ def style_css(template: dict, light: dict, dark: dict | None) -> str:
     if dark:
         palettes = docs_theme.theme_css(light, dark, names)
     else:
-        palettes = ":root{" + ";".join(f"--{name}:{value}" for name, value in light.items()) + "}"
+        palettes = ":root{" + docs_theme.css_variables(light, names) + "}"
     fonts = template.get("fonts", {})
     pairs = [f"--{slot}:{FONTS[fonts.get(slot, 'inter')]}" for slot in ("head", "body")]
     faces = "".join(
@@ -181,7 +181,7 @@ def style_css(template: dict, light: dict, dark: dict | None) -> str:
 
 
 def render(meta: dict, slides: list[dict], template: dict, audio: list[dict | None],
-           colors: tuple[dict, dict | None, str, str]) -> str:
+           colors: tuple[dict, dict | None, str, str, bool]) -> str:
     title = html.escape(meta.get("title") or slides[0]["title"] or "Presentation")
     arc = meta.get("arc", template.get("arc", ARCS[0]))
     if arc not in ARCS:
@@ -196,17 +196,17 @@ def render(meta: dict, slides: list[dict], template: dict, audio: list[dict | No
         f'<button style="flex:{a["dur"] if a else 1}" aria-label="Go to slide {n}"><i></i></button>'
         for n, a in enumerate(audio, 1)
     )
-    light, dark, appearance, source = colors
+    light, dark, appearance, _, docs = colors
     root_attrs, script, toggle = "", "", ""
     if dark:
         root_attrs = (f' data-report-theme="{docs_theme.starting_theme(appearance)}"'
                       f' data-appearance="{appearance}"')
-        script = docs_theme.head_script(source.startswith("the docs site"))
+        script = docs_theme.head_script(docs)
         if appearance != "force-auto":
             toggle = '<button id="theme" onclick="reportTheme.toggle()">Light / dark</button>'
     else:  # one theme: name it, so light and dark image pairs still pick the right one
-        forced = appearance.removeprefix("force-") if appearance.startswith("force-") else None
-        mode = forced or ("dark" if _is_dark(light.get("bg", "#000")) else "light")
+        mode = (appearance.removeprefix("force-") if appearance.startswith("force-")
+                else "dark" if _is_dark(light.get("bg", "#000")) else "light")
         root_attrs = f' data-report-theme="{mode}"'
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     player = (ASSETS / "engine/player.js").read_text("utf-8")

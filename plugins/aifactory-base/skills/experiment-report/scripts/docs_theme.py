@@ -187,13 +187,15 @@ def find(start: Path) -> DocsTheme | None:
     return None
 
 
+def css_variables(palette: dict, names: dict) -> str:
+    """A palette as CSS declarations, each key under its variable name."""
+    return ";".join(f"{name}:{palette[key]}" for key, name in names.items())
+
+
 def theme_css(light: dict, dark: dict, names: dict) -> str:
     """The two palettes as CSS variables, switched by ``data-report-theme`` on the root."""
-    def variables(palette: dict) -> str:
-        return ";".join(f"{name}:{palette[key]}" for key, name in names.items())
-
-    return (f":root{{{variables(light)};color-scheme:light}}"
-            f":root[data-report-theme=dark]{{{variables(dark)};color-scheme:dark}}")
+    return (f":root{{{css_variables(light, names)};color-scheme:light}}"
+            f":root[data-report-theme=dark]{{{css_variables(dark, names)};color-scheme:dark}}")
 
 
 def starting_theme(appearance: str) -> str:
