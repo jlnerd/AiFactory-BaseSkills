@@ -6,6 +6,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -101,6 +102,15 @@ class DocsThemeTest(unittest.TestCase):
             self.assertTrue(docs_theme.is_color(value), value)
         for value in ("red", "#ff", "red;}</style><script>", "rgb(url(x))", "#fff;}", "rgb(1,2,3)}", 5):
             self.assertFalse(docs_theme.is_color(value), value)
+
+    def test_malformed_input_does_not_hang(self):
+        many = 100_000
+        self.site(css=":root{--a: x" + " " * many + "y}\n" + '"\\' * many,
+                  entry="import './custom.css'\nimport" + " " * many + "\n" + "\\`" * many,
+                  config="\\'" * many)
+        start = time.monotonic()
+        self.assertEqual(self.find().light, LIGHT)
+        self.assertLess(time.monotonic() - start, 10)
 
     def test_import_order_and_nothing_outside_the_theme_folder(self):
         self.write("docs/.vitepress/outside.css", ":root{--vp-c-bg:#f00}")

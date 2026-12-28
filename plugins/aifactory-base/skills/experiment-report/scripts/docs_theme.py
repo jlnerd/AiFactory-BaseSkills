@@ -43,7 +43,8 @@ _SELECTORS = {":root": (10, ("light", "dark")), "html": (1, ("light", "dark")),
               ":root:not(.dark)": (20, ("light",)), "html:not(.dark)": (11, ("light",))}
 _COLOR = re.compile(r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})"
                     r"|(?:rgb|hsl)a?\((?:[\d\s.,%/+-]|deg|rad|turn|none)+\)")
-_STRING = r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\''
+# The closing quote is optional, so an unterminated string is scanned once rather than from every quote.
+_STRING = r'"(?:\\.|[^"\\\n])*"?|\'(?:\\.|[^\'\\\n])*\'?'
 
 
 @dataclass(frozen=True)
@@ -64,7 +65,7 @@ def _css_comments(css: str) -> str:
 
 
 def _js_comments(code: str) -> str:
-    return re.sub(rf"({_STRING}|`(?:\\.|[^`\\])*`)|//[^\n]*|/\*.*?(?:\*/|\Z)",
+    return re.sub(rf"({_STRING}|`(?:\\.|[^`\\])*`?)|//[^\n]*|/\*.*?(?:\*/|\Z)",
                   lambda m: m[1] or " ", code, flags=re.S)
 
 
@@ -99,7 +100,7 @@ def _declarations(sheets: list[str]) -> dict:
                 for mode in modes:
                     for name, value in found:
                         if specificity >= won[mode].get(name, (0, ""))[0]:
-                            value = re.sub(r"\s*!important\s*$", "", value.strip())
+                            value = value.strip().removesuffix("!important").rstrip()
                             won[mode][name] = (specificity, value)
     return {mode: {name: value for name, (_, value) in found.items()} for mode, found in won.items()}
 
@@ -134,7 +135,7 @@ def _stylesheets(theme: Path) -> list[str]:
 
     for entry in sorted(theme.glob("index.*")):
         code = _js_comments(entry.read_text(encoding="utf-8", errors="replace"))
-        for target in re.findall(r"""\bimport\s*(?:[\w$\s{},*]+?\bfrom\s*)?["'](\.[^"']+\.css)["']""", code):
+        for target in re.findall(r"""\bimport\b(?:[\w$\s{},*]+?\bfrom\b)?\s*["'](\.[^"']+\.css)["']""", code):
             add(entry.parent / target)
     if not sheets:
         for path in sorted(theme.glob("*.css")):
