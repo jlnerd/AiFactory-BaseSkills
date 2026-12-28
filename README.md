@@ -95,6 +95,8 @@ python3 tests/test_pack.py
 npm ci && npm run docs:build
 ```
 
+`test_pack.py` also runs every skill's `scripts/test_*.py`. Tests that need ffmpeg, pandoc or pyyaml skip without them.
+
 Preview the docs with `npm run docs:dev`. The site is served from the `gh-pages` branch.
 
 ### Adding a skill

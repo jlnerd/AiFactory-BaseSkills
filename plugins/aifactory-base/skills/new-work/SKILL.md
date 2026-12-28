@@ -77,6 +77,8 @@ of the same row differ, use the newest and bring the others up to date.
    `partly_done` and `thin`. A runner's `Done`, `Partly done`, `Blocked`,
    `Update` or `Reopened` report is not a claim. Flags narrow what gets asked about; they never
    delete a candidate.
+   `scan` exits non-zero when no repository could be read; `summary` lists
+   every unread one under `not read`.
 2. **Research each repository** following
    [references/repo-scan.md](references/repo-scan.md): in this context for one
    small repository, otherwise one sub-agent per repository, in parallel. A
