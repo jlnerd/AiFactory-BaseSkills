@@ -125,7 +125,11 @@ def _stylesheets(theme: Path) -> list[str]:
 
     def add(path: Path) -> None:
         path = path.resolve()
-        if path in seen or not path.is_relative_to(root) or not path.is_file():
+        if path in seen:
+            return
+        if not path.is_relative_to(root) or not path.is_file():
+            print(f"warning: skipped the stylesheet {path}, which is missing or outside the docs theme "
+                  "folder; its colours are not used", file=sys.stderr)
             return
         seen.add(path)
         css = path.read_text(encoding="utf-8", errors="replace")

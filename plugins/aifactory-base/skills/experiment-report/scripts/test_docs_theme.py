@@ -121,6 +121,7 @@ class DocsThemeTest(unittest.TestCase):
         self.write("docs/.vitepress/theme/c.css", ":root{--vp-c-text-1:#ccc}")
         self.write("docs/.vitepress/theme/z.css", ":root{--vp-c-text-2:#ddd}")
         light = self.find().light
+        self.assertIn("outside.css", self.warnings.getvalue())
         self.assertEqual((light["bg"], light["line"], light["text"], light["muted"]),
                          ("#ffffff", "#aaa", "#ccc", "#67676c"))
 
