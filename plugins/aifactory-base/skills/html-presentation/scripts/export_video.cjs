@@ -1,4 +1,4 @@
-// node export_video.cjs <built deck folder> <out.mp4>   (1080p, H.264 + AAC, plus .srt)
+// node export_video.cjs <built deck folder> <out.mp4> [--theme light|dark]   (1080p, H.264 + AAC, plus .srt)
 // One sharp still per build step, held for its narration; demo clips are laid into place.
 const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -8,13 +8,19 @@ const length = f => +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'f
 const stamp = t => new Date(Math.round(t * 1000)).toISOString().slice(11, 23).replace('.', ',');
 
 (async () => {
-  const [deck, out] = process.argv.slice(2).map(p => path.resolve(p));
-  if (!out) throw new Error('usage: node export_video.cjs <built deck folder> <out.mp4>');
+  const args = process.argv.slice(2), at = args.indexOf('--theme');
+  const theme = at < 0 ? null : args.splice(at, 2)[1];
+  const [deck, out] = args.map(p => path.resolve(p));
+  if (!out || ![null, 'light', 'dark'].includes(theme))
+    throw new Error('usage: node export_video.cjs <built deck folder> <out.mp4> [--theme light|dark]');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-'));
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
+  // The deck starts as its site says; one that follows the system is filmed dark.
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5,
+    colorScheme: 'dark' });
   await page.goto('file://' + path.join(deck, 'index.html') + '#export');
   await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(t => { const root = document.documentElement; if (t && root.dataset.appearance) root.dataset.reportTheme = t; }, theme);
   const parts = [], subs = [];
   let clock = 0;
   for (let n = 0; n < await page.evaluate(() => deckAPI.count); n++) {

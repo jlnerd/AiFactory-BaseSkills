@@ -90,6 +90,20 @@ class PaperTest(unittest.TestCase):
                                 "Appendix.", "More."])
         self.assertEqual([b.kind for b in found if b.kind in pages.VISUAL], ["image"])
 
+    def test_runs_of_citation_marks_are_dropped_and_links_stay(self):
+        def said(text):
+            return [pages.speakable(b.text) for b in pages.markdown_blocks(text, paper=True)]
+
+        for marks in ("[1][2]", "[1][2][3]", "[1] [2]", "[1, 2]", "[1, 2][3-5]"):
+            self.assertEqual(said(f"Done {marks}."), ["Done."], marks)
+        for link in ("[1](https://x)", "[2][ref]"):
+            self.assertEqual(pages.paper_text(f"See {link}."), f"See {link}.")
+        self.assertEqual(said("See [text][1].\n\n[1]: https://x"), ["See text."])
+        self.assertIn("[1]: https://x", pages.paper_text("[1]: https://x"))
+        self.assertEqual(pages.paper_text("Shown [1][2]: it works [3][4], too [5–7][8]."),
+                         "Shown: it works, too.")
+        self.assertEqual(pages.paper_text("See [1][2](https://x)."), "See [1][2](https://x).")
+
 
 class PageTest(unittest.TestCase):
     def setUp(self):

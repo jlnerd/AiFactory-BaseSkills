@@ -56,13 +56,19 @@ node    <skill>/scripts/check_deck.cjs <output folder> --play --sheet /tmp/sheet
 ```
 
 Fix every line the check prints, then **look at the contact sheet yourself**: a passing check does
-not mean a slide reads well. `--play` runs in real time.
+not mean a slide reads well. `--play` runs in real time. A deck with light and dark themes is checked
+in both and writes a second sheet, `sheet-light.png`; look at both.
+
+In a repository with a VitePress docs site the deck takes the site's colours and light/dark setting,
+with a theme button; the build prints which colours it used.
 
 Video, when asked for:
 
 ```bash
-node <skill>/scripts/export_video.cjs <output folder> presentations/<slug>/<slug>.mp4
+node <skill>/scripts/export_video.cjs <output folder> presentations/<slug>/<slug>.mp4   # --theme light|dark
 ```
+
+The video takes the theme the deck starts in, and is dark when the deck follows the system.
 
 Needs `ffmpeg`, Node with Playwright and Chromium, and [uv](https://docs.astral.sh/uv/).
 

@@ -21,8 +21,12 @@
 - Media goes in `media/` and is referenced as `media/name.ext`.
 - Demo clip: `<figure class="clip"><video data-clip="media/x.mp4" data-from="1" muted playsinline
   preload="auto"></video><figcaption>What was recorded</figcaption></figure>`. It starts with
-  sentence `data-from`. `clip full` is larger; `clip wide` suits a terminal.
+  sentence `data-from`. `clip full` is as large as the slide leaves room for (up to 1080×608, smaller
+  under a long headline or a `track`); `clip wide` is 1120×320 and suits a terminal.
 - Draw charts as inline SVG from real data, using `var(--fg)`, `var(--muted)`, `var(--accent)`.
+  Never hard-code colours: the deck may be shown light or dark.
+- An image that needs its own light and dark versions is a pair, `<img class="light" …>` then
+  `<img class="dark" …>`; only the one for the theme shows.
 
 ## Layout classes
 

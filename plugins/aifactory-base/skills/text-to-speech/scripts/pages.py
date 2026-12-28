@@ -71,7 +71,9 @@ REGIONS = [
 FURNITURE = re.compile(r"^<div class=\"(?:paper-meta|podcast|readout)\">.*?^</div>[ \t]*$", re.S | re.M)
 BACK_MATTER = re.compile(r"^(#{1,6})[ \t]+(?:\d+\.?[ \t]+)?(?:References|Bibliography|How to Cite)\b"
                          r"[^\n]*\n.*?(?=^(?!\1#)#{1,6}[ \t]|\Z)", re.S | re.M | re.I)
-NUMBERED = re.compile(r"[ \t]?\[\d+(?:[ \t]*[,–-][ \t]*\d+)*\](?![(:\[])")
+_MARK_NUMBERS = r"\[\d+(?:[ \t]*[,–-][ \t]*\d+)*\]"
+# A citation mark, or a run of them ([1][2]); one followed by ( : or [ is a Markdown link.
+NUMBERED = re.compile(rf"[ \t]?(?:(?:{_MARK_NUMBERS}){{2,}}(?![(\[])|{_MARK_NUMBERS}(?![(:\[]))")
 CITEKEY = re.compile(r"[ \t]?\[[^\[\]\n]*(?<![\w.])@[\w][^\[\]\n]*\]")
 TEX = {"times": "times", "cdot": "times", "le": "at most", "leq": "at most", "ge": "at least",
        "geq": "at least", "approx": "about", "sim": "about", "pm": "plus or minus",

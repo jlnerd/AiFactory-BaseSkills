@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build paper.md into one self-contained HTML page, black by default.
+"""Build paper.md into one self-contained HTML page, styled like the repository's docs site.
 
     python3 build_paper.py paper/paper.md --results results [-o paper/paper.html]
         [--link-audio] [--narration paper/readout/paper.md]
@@ -8,7 +8,8 @@ Fills result values, numbers figures and tables, and lets pandoc format the
 citations from refs.bib (beside paper.md) and the math as MathML. Figures and the
 readout are inlined.
 ``--narration`` also writes the Markdown with result values and numbers filled in, which is what
-the readout reads. Needs ``pandoc``. The page styling is experiment-report's.
+the readout reads. Needs ``pandoc``. The page styling is experiment-report's: the docs site's colours
+and light/dark setting, or black or white following the system where there is no docs site.
 """
 
 from __future__ import annotations

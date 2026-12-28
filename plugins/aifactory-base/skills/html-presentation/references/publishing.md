@@ -17,6 +17,9 @@
 | Pages from the `/docs` folder | `docs/presentations` | `presentations/<slug>/` (add `docs/.nojekyll`) |
 | No Pages site | ask before enabling one or adding a workflow | |
 
+A deck with two themes: open it in light and in dark, and beside the docs home page, before
+publishing.
+
 In VitePress, link it as `[Title](/presentations/<slug>/index.html){target="_blank"}` so the
 router does not treat it as a page, and add the link to the sidebar or nav if the repository
 keeps those by hand. Run the docs build.

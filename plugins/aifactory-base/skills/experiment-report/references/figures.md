@@ -58,8 +58,13 @@ After Rougier, Droettboom and Bourne (2014):
   for `points`) and count them against n.
 - Draw the interval the conclusion rests on as the prominent one. Put a
   narrower, less valid one in a table, if anywhere.
-- Dark (pitch black, `#000000`) is the default version; light is the alternate.
-  A figure not made with `figures.py` needs both versions too.
+- Every figure has a dark and a light version; dark is what viewers without theme
+  support see. A figure not made with `figures.py` needs both versions too.
+- The backgrounds are pitch black and white. Where the docs site's page colours
+  differ, set them to its `bg` values before drawing:
+  `python3 scripts/docs_theme.py <report folder>` prints them, then call
+  `figures.use_surfaces(light="#ffffff", dark="#1b1b1f")`. The render check warns
+  when a figure's background differs from the page's.
 - Export vector (SVG) plus the data as CSV. Never hand-edit a figure or a number.
 - A figure from someone else needs permission and attribution.
 

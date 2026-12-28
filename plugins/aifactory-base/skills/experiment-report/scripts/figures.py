@@ -1,10 +1,12 @@
-"""Publication-quality figures rendered twice: pitch black (the default) and light.
+"""Publication-quality figures rendered twice: dark and light.
 
 Each figure is drawn once per theme and saved as SVG (for the report) and PNG
 (so a reviewer can look at it). Import from your report's figure script:
 
     sys.path.insert(0, "<skill>/scripts")
     from figures import save_themed, interval_plot
+
+The backgrounds are pitch black and white; ``use_surfaces`` sets them to a docs site's own.
 
 Palette: fixed categorical order, checked for colour-vision deficiency on
 white (#ffffff) and pitch black (#000000). The first three colours are safe in
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import csv
 import dataclasses
+import re
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
@@ -52,6 +55,19 @@ DARK = Theme(
     ("#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"),
 )
 THEMES = (LIGHT, DARK)
+
+
+def use_surfaces(light: str | None = None, dark: str | None = None) -> None:
+    """Set the figure backgrounds (hex), e.g. to the ``bg`` values docs_theme.py prints."""
+    global LIGHT, DARK, THEMES
+    for value in (light, dark):
+        if value is not None and not re.fullmatch(r"#(?:[0-9a-fA-F]{3}){1,2}", value):
+            raise ValueError(f"a figure background must be a hex colour, not {value!r}")
+    LIGHT = dataclasses.replace(LIGHT, surface=light or LIGHT.surface)
+    DARK = dataclasses.replace(DARK, surface=dark or DARK.surface)
+    THEMES = (LIGHT, DARK)
+
+
 MARKERS = ("o", "s", "^", "D", "v", "P", "X", "*")
 LINESTYLES = ("-", "--", "-.", ":", (0, (5, 1)), (0, (3, 1, 1, 1)), (0, (1, 1)), (0, (7, 2)))
 

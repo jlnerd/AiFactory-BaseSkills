@@ -12,9 +12,11 @@ asks to change the design. Use `AskUserQuestion` in Claude Code or `ask_question
    python3 <skill>/scripts/build.py <folder> --style black --single --out /tmp/sample-black
    ```
 
-   Presets in `assets/styles/`: **black** (default: pitch black, Apple-keynote feel), `journal`
+   Presets in `assets/styles/`: **black** (the default without a docs site: pitch black, Apple-keynote feel), `journal`
    (light, serif), `lab-bench` (dark, monospace headlines), `stage` (deep purple). Offer black, at
-   least two others, and a variant matching the repository's own colours when it has them. Show
+   least two others, and a variant matching the repository's own colours when it has them. Where
+   there is a VitePress docs site, its colours are already the default: sample them with
+   `--style docs`, and use another palette only if the user asks (and set `palette`). Show
    them as private pages or screenshots, and look at each one yourself first.
 3. **Ask**, one round at a time:
    - which style, then what to change in it (colour, type, logo);
@@ -31,7 +33,8 @@ asks to change the design. Use `AskUserQuestion` in Claude Code or `ask_question
 | Field | Meaning |
 |---|---|
 | `style` | name of the preset it started from |
-| `colors` | `bg fg muted accent panel line`, hex |
+| `colors` | `bg fg muted accent panel line`, hex; or `{"light": {…}, "dark": {…}}`, which adds a theme button. A docs site's colours override it |
+| `palette` | `"template"` keeps `colors` even where there is a docs site; otherwise leave it out |
 | `fonts` | `head` and `body`: `inter` (bundled), `sans`, `serif`, `mono` |
 | `headline` | `gradient` or `solid` |
 | `audience`, `arc` | starting points for the brief |
