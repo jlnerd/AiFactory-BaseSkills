@@ -12,6 +12,13 @@ import pages
 import speech
 import tts
 
+try:
+    import yaml
+except ImportError:
+    yaml = None
+
+needs_yaml = unittest.skipUnless(yaml, "needs pyyaml")
+
 PAGE = """---
 title: ignored
 ---
@@ -107,6 +114,7 @@ class PageTest(unittest.TestCase):
                    "".join(f"{k}: |\n" + "".join(f"  {x}\n" for x in v.splitlines())
                            for k, v in notes.items()))
 
+    @needs_yaml
     def test_wording_is_kept_and_markup_dropped(self):
         script = self.build().script
         self.assertIn("Narrator: Mara stopped at the door. It was not locked, see PR number 12.",
@@ -117,6 +125,7 @@ class PageTest(unittest.TestCase):
         self.assertNotIn("A note", script)
         speech.parse(script, tts.cast_for(self.audio))  # nothing unspeakable is left
 
+    @needs_yaml
     def test_shown_blocks_wait_for_words_then_use_them(self):
         made = self.build()
         self.assertEqual([b.kind for b, _ in made.pending], ["table", "image", "code"])
@@ -129,6 +138,7 @@ class PageTest(unittest.TestCase):
         self.write("docs/door.md", PAGE.replace("| Hall | 2    |", "| Hall | 3    |"))
         self.assertEqual([b.kind for b, _ in self.build().pending], ["table"])
 
+    @needs_yaml
     def test_dialogue_is_labelled_without_changing_a_word(self):
         self.write("audio/cast.yml", CAST)
         (line,) = [b for b, need in self.build().pending if need == "speakers"]
@@ -138,14 +148,17 @@ class PageTest(unittest.TestCase):
         with self.assertRaisesRegex(speech.ScriptError, "exact words"):
             self.build()
 
+    @needs_yaml
     def test_quotes_stay_with_the_narrator_without_a_cast(self):
         self.assertNotIn("speakers", [need for _, need in self.build().pending])
 
+    @needs_yaml
     def test_speaker_labels_in_the_page_are_used(self):
         self.write("audio/cast.yml", CAST)
         self.write("docs/door.md", "# Talk\n\nMara: Hello there.\n")
         self.assertIn("Mara: Hello there.", self.build().script)
 
+    @needs_yaml
     def test_player_goes_under_the_title_and_leaves_the_text_alone(self):
         before = speech.body(self.page.read_text())
         script = self.build().script
@@ -163,6 +176,7 @@ class PageTest(unittest.TestCase):
         page = self.write("a.md", '# A\n\n<PodcastPlayer src="/a.mp3" />\n')
         self.assertEqual(pages.add_player(page, "a.mp3", "a.txt"), "has its own player")
 
+    @needs_yaml
     def test_html(self):
         page = self.write("a.html", "<html><head><title>T</title></head><body><nav>Menu</nav>"
                           "<h1>A page</h1><p>One &amp; <b>two</b>.</p><table><tr><td>9</td></tr>"
@@ -176,6 +190,7 @@ class PageTest(unittest.TestCase):
         self.assertEqual(tts.build(page, self.audio, tts.cast_for(self.audio), None).script,
                          made.script)
 
+    @needs_yaml
     @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
     def test_render_and_status(self):
         cast = tts.cast_for(self.audio)

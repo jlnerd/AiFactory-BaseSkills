@@ -250,14 +250,33 @@ def cluster_issues(issues: Iterable[Issue]) -> dict[str, dict]:
 # Linked pull requests
 # ---------------------------------------------------------------------------
 
-CLOSES_RE = re.compile(r"\b(?:closes|fixes|resolves|part of)\s+#(\d+)", re.I)
+CLOSES_RE = re.compile(
+    r"(?<![\w-])(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|part of)(?::\s*|\s+)"
+    r"(?:https?://github\.com/([\w.-]+/[\w.-]+)/issues/|([\w.-]+/[\w.-]+)?#)(\d+)\b",
+    re.I,
+)
+NEGATED_RE = re.compile(
+    r"(?:\b(?:not|never|cannot|no longer)|n['\u2019]t)\s+(?:\w+\s+){0,2}$", re.I
+)
 BRANCH_RE = re.compile(r"(?:issue|followup|follow-up)[-_/]?(\d+)", re.I)
+
+
+def closing_numbers(body: str, repo: str) -> set[str]:
+    """Issue numbers of `repo` that a PR body says it closes or is part of."""
+    numbers = set()
+    for match in CLOSES_RE.finditer(body):
+        other = match.group(1) or match.group(2)
+        if other and other.lower() != repo.lower():
+            continue
+        if not NEGATED_RE.search(body[: match.start()]):
+            numbers.add(match.group(3))
+    return numbers
 
 
 def linked_prs_for(repo: str) -> dict[str, list[dict]]:
     out: dict[str, list[dict]] = defaultdict(list)
     for pr in gh_paged(f"repos/{repo}/pulls", params="state=open"):
-        numbers = set(CLOSES_RE.findall(pr.get("body") or ""))
+        numbers = closing_numbers(pr.get("body") or "", repo)
         branch = (pr.get("head") or {}).get("ref") or ""
         numbers.update(BRANCH_RE.findall(branch))
         for num in numbers:
@@ -374,12 +393,19 @@ def cmd_scan(args: argparse.Namespace) -> int:
           f"{payload['totals']['clusters']} clusters -> {out}")
     for note in notes:
         print(f"note: {note}")
+    if not results:
+        print("error: no repository could be read", file=sys.stderr)
+        return 1
     return 0
 
 
 def cmd_summary(args: argparse.Namespace) -> int:
     data = json.loads(Path(args.scan).read_text())
     print(f"{data['totals']['issues']} open issues in {len(data['repos'])} repos")
+    if data.get("notes"):
+        print(f"not read ({len(data['notes'])}):")
+        for note in data["notes"]:
+            print(f"  {note}")
     print(f"  actionable now : {data['totals']['actionable']}")
     print(f"  needs you      : {data['totals']['needs_you']}")
     print(f"  in progress    : {data['totals']['in_progress']}")

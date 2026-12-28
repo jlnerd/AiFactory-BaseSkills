@@ -13,6 +13,11 @@ from pathlib import Path
 import audiobook
 import podcast
 
+try:
+    import yaml
+except ImportError:
+    yaml = None
+
 CAST = """engine: kokoro
 narrator: { voice: bf_emma }
 characters:
@@ -47,6 +52,7 @@ def tone(text, voice):
                     for i in range(podcast.RATE // 2))
 
 
+@unittest.skipUnless(yaml, "needs pyyaml")
 class AudiobookTest(unittest.TestCase):
     def setUp(self):
         self.book = Path(tempfile.mkdtemp())
@@ -133,7 +139,7 @@ class AudiobookTest(unittest.TestCase):
         self.write("audio/cast.yml", CAST.replace("bm_george", "bm_lewis"))
         self.assertNotEqual(before, audiobook.cast_print(script, self.cast()))
 
-    @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs ffmpeg and ffprobe")
     def test_render_status_and_combine(self):
         self.write("chapters/02-end.md", "The end.\n")
         second = self.write("audio/scripts/02-end.md",

@@ -45,6 +45,20 @@ class Pack(unittest.TestCase):
         run = subprocess.run([sys.executable, str(script), "selftest"], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
+    def test_every_script_suite_passes(self):
+        suites = sorted(PLUGIN.glob("skills/*/scripts/test_*.py"))
+        self.assertTrue(suites, "no script test suites found")
+        for suite in suites:
+            name = suite.relative_to(PLUGIN / "skills")
+            with self.subTest(suite=str(name)):
+                # One process each: the suites import their siblings and change directory.
+                run = subprocess.run([sys.executable, suite.name, "-v"], cwd=suite.parent,
+                                     capture_output=True, text=True)
+                for line in run.stderr.splitlines():
+                    if "... skipped" in line or line.startswith("skipped "):
+                        print(f"{name}: {line}", file=sys.stderr)
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
     def test_manifests_agree(self):
         market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
         claude_plugin = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
