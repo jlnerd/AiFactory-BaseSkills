@@ -65,8 +65,10 @@ with a theme button; the build prints which colours it used.
 Video, when asked for:
 
 ```bash
-node <skill>/scripts/export_video.cjs <output folder> presentations/<slug>/<slug>.mp4   # dark; --theme light
+node <skill>/scripts/export_video.cjs <output folder> presentations/<slug>/<slug>.mp4   # --theme light|dark
 ```
+
+The video takes the theme the deck starts in, and is dark when the deck follows the system.
 
 Needs `ffmpeg`, Node with Playwright and Chromium, and [uv](https://docs.astral.sh/uv/).
 

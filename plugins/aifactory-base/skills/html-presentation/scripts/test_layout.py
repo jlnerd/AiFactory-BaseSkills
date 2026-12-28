@@ -199,5 +199,33 @@ class CheckDeckTest(DeckCase):
         self.assertIn("--theme must be", self.check(target, "--theme", "sepia")[1])
 
 
+@unittest.skipUnless(NODE and shutil.which("ffmpeg"), "needs node with playwright, and ffmpeg")
+class ExportVideoTest(unittest.TestCase):
+    def brightness(self, appearance, *options):
+        """The grey level of an exported frame of a deck that is white in light and black in dark."""
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=0.3",
+                        str(root / "a.wav")], check=True)
+        api = ("window.deckAPI={count:1,state(){},slide:()=>({audio:'a.wav',dur:0.3,hold:0,cue:[0],say:['x']})}")
+        (root / "index.html").write_text(
+            f'<!doctype html><html data-appearance="{appearance}"><head>{build.docs_theme.head_script(True)}'
+            "<style>body{background:#fff}:root[data-report-theme=dark] body{background:#000}</style>"
+            f"<script>{api}</script></head><body></body></html>")
+        out = root / "out.mp4"
+        subprocess.run(["node", str(SCRIPTS / "export_video.cjs"), str(root), str(out), *options],
+                       check=True, capture_output=True, timeout=120)
+        frame = subprocess.run(["ffmpeg", "-v", "error", "-i", str(out), "-frames:v", "1", "-vf", "scale=1:1",
+                                "-f", "rawvideo", "-pix_fmt", "gray", "-"], check=True, capture_output=True)
+        return "light" if frame.stdout[0] > 128 else "dark"
+
+    def test_the_video_starts_in_the_deck_theme(self):
+        for appearance, expected in (("light", "light"), ("force-light", "light"),
+                                     ("dark", "dark"), ("auto", "dark")):
+            self.assertEqual(self.brightness(appearance), expected, appearance)
+        self.assertEqual(self.brightness("light", "--theme", "dark"), "dark")
+
+
 if __name__ == "__main__":
     unittest.main()
