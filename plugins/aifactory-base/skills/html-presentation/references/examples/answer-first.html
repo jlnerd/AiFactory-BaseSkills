@@ -1,0 +1,56 @@
+<!-- Example of the answer-first arc (references/arc-answer-first.md), telling one real talk about VCSELSim.
+     Copy the structure, never the numbers. Figures and clips are placeholders here. -->
+<script type="application/json" id="deck-meta">{"title": "VCSELSim", "arc": "answer-first", "pronounce": {"VCSELSim": "Vixel Sim", "VCSEL": "vixel", "GitHub": "Git Hub"}}</script>
+
+<section class="t-answer" data-title="Use VCSELSim to screen laser designs before you build them">
+  <ol class="track"><li class="cur">Answer</li><li class="">Why now</li><li class="">Reason 1</li><li class="">Reason 2</li><li class="">Reason 3</li><li class="">Limits</li><li class="">Next step</li></ol>
+  <h1>Use VCSELSim to screen laser designs before you build them</h1>
+  <p class="lede at" data-at="1">For optical loss: yes, now. For threshold current: not yet.</p>
+  <aside class="notes">The recommendation is simple: use VCSELSim to screen VCSEL designs before you build them. Use it for optical loss now, and not yet to predict threshold current. Here's why.</aside>
+</section>
+
+<section class="t-context" data-title="One hidden choice can cost almost four times the gain">
+  <ol class="track"><li class="">Answer</li><li class="cur">Why now</li><li class="">Reason 1</li><li class="">Reason 2</li><li class="">Reason 3</li><li class="">Limits</li><li class="">Next step</li></ol>
+  <h2>One hidden choice can cost almost four times the gain</h2>
+  <div class="trio left"><div><b>Situation</b><span>A VCSEL stacks dozens of thin layers</span></div>
+  <div class="at" data-at="1"><b>Complication</b><span>One contact choice moves the gain needed from 10.4 to 39.5 per cm</span></div>
+  <div class="at" data-at="2"><b>Question</b><span>How do you catch that before fabrication?</span></div>
+  </div>
+  <aside class="notes">A VCSEL stacks dozens of thin layers. Choosing one contact over another moves the gain it needs from about ten to about forty per centimetre. You want to catch that on a screen, not after fabrication.</aside>
+</section>
+
+<section class="t-reason" data-title="It names the layer to fix">
+  <ol class="track"><li class="">Answer</li><li class="">Why now</li><li class="cur">Reason 1</li><li class="">Reason 2</li><li class="">Reason 3</li><li class="">Limits</li><li class="">Next step</li></ol>
+  <h2>It names the layer to fix</h2>
+  <div class="ph">bar chart: loss by layer, computed by the tool</div>
+  <aside class="notes">Reason one: it names the layer to fix. In the oxide design, twenty nine point eight of the loss is the contact. In the tunnel junction design, it's one point two. That's a design decision you can act on.</aside>
+</section>
+
+<section class="t-reason" data-title="It lands close to published devices">
+  <ol class="track"><li class="">Answer</li><li class="">Why now</li><li class="">Reason 1</li><li class="cur">Reason 2</li><li class="">Reason 3</li><li class="">Limits</li><li class="">Next step</li></ol>
+  <h2>It lands close to published devices</h2>
+  <table class="nums"><tr><th></th><th>VCSELSim</th><th>Thesis</th></tr><tr><td>Field enhancement</td><td>1.618</td><td>1.623</td></tr><tr><td>Threshold gain, oxide contact</td><td>39.5 /cm</td><td>≈ 41.6 /cm</td></tr><tr><td>Efficiency, 8 mirror pairs</td><td>19.3%</td><td>≈ 18%</td></tr><tr class="hot"><td>Threshold gain, tunnel junction</td><td>10.4 /cm</td><td>≈ 14.1 /cm</td></tr></table>
+  <aside class="notes">Reason two: it lands close to a published set of devices. Three of these four rows are within about seven percent. The last one, the tunnel junction, is twenty six percent low, but it still ranks the two designs correctly.</aside>
+</section>
+
+<section class="t-reason" data-title="It is cheap to try, and easy to leave">
+  <ol class="track"><li class="">Answer</li><li class="">Why now</li><li class="">Reason 1</li><li class="">Reason 2</li><li class="cur">Reason 3</li><li class="">Limits</li><li class="">Next step</li></ol>
+  <h2>It is cheap to try, and easy to leave</h2>
+  <div class="ph">demo clip: media/tj.mp4 (record_demo.cjs)</div>
+  <div class="chips"><span>Apache-2.0</span><span>App, command line, Python</span><span>Open formats: USD, HDF5, CSV</span></div>
+  <aside class="notes">Reason three: it's cheap to try, and easy to leave. One command gives you the loss breakdown. The licence is Apache two, and the files are open formats, so nothing locks you in.</aside>
+</section>
+
+<section class="t-limits" data-title="Three limits to accept">
+  <ol class="track"><li class="">Answer</li><li class="">Why now</li><li class="">Reason 1</li><li class="">Reason 2</li><li class="">Reason 3</li><li class="cur">Limits</li><li class="">Next step</li></ol>
+  <h2>Three limits to accept</h2>
+  <table class="lim"><tr><td><b>Absorption values are assumed</b></td><td>Compare designs, don’t quote absolutes</td></tr><tr class="at" data-at="1"><td><b>Threshold current isn’t validated</b></td><td>Keep measuring it</td></tr><tr class="at" data-at="2"><td><b>Version 0.1, tested on Linux only</b></td><td>Expect rough edges elsewhere</td></tr></table>
+  <aside class="notes">There are three limits. The absorption values are assumptions, so compare designs rather than quoting absolute numbers. Threshold current isn't validated, so keep measuring it. And it's version zero point one, tested on Linux only.</aside>
+</section>
+
+<section class="t-ask" data-title="Next step: put one of your designs through it">
+  <ol class="track"><li class="">Answer</li><li class="">Why now</li><li class="">Reason 1</li><li class="">Reason 2</li><li class="">Reason 3</li><li class="">Limits</li><li class="cur">Next step</li></ol>
+  <h1>Next step: put one of your designs through it</h1>
+  <p class="lede at" data-at="1">If it names a layer you can change, keep it.</p>
+  <aside class="notes">So the next step is small: put one of your own designs through it. If it names a layer you can change, keep it.</aside>
+</section>

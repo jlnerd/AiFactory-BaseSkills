@@ -14,7 +14,7 @@ The `wayfinder` skill is adapted from the `wayfinder` skill in
 `[wayfinder:{type}:{map}:P{n}]`; grilling renamed to questioning and run with
 `plan-through-questioning`; `implement` and `qa` ticket types added so the map executes
 (implement via `run-multi-phase-issue`, follow-ups via `run-single-phase-issue`, a
-whole-map QA loop); a human go gate before execution; a "UI design: mockups first" rule (UI looks are settled by choosing among rendered mockups); every ticket delegated to a sub-agent or a separate session; and the tracker abstraction,
+whole-map QA loop); a human go gate before execution; a "UI design: mockups first" rule (UI looks are settled by choosing among rendered mockups); every ticket delegated to a sub-agent or a separate session; a closing `report` ticket (HTML report with a podcast, and an HTML presentation); and the tracker abstraction,
 `domain-modeling` and local-markdown fallback removed.
 
 ```
@@ -40,3 +40,26 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## podcast
+
+The `podcast` skill adapts the pipeline design of
+[Podcastfy](https://github.com/souzatharsis/podcastfy) (Copyright 2024 Tharsis T. P.
+Souza, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)): two-host
+dialogue roles, segmented long-form writing that carries earlier context forward, one
+speech call per turn and stitching. No Podcastfy code is included. Changes: Claude writes
+the script instead of an external LLM, hosts may not invent anecdotes, the script format
+is plain text instead of XML tags, and the default speech engine is local.
+
+It does not bundle any model. On first use it downloads the
+[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) weights (Apache-2.0) as packaged by
+[kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT), whose `espeak-ng`
+dependency is GPL-3.0.
+
+## html-presentation
+
+The `html-presentation` skill bundles the [Inter](https://github.com/rsms/inter) font
+(Copyright 2016 The Inter Project Authors), packaged by Fontsource, under the SIL Open Font
+License 1.1; the licence text is in
+[skills/html-presentation/assets/fonts/OFL.txt](skills/html-presentation/assets/fonts/OFL.txt).
+The fonts are unmodified.

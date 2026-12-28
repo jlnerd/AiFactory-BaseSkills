@@ -1,0 +1,70 @@
+<!-- Example of the reveal arc (references/arc-reveal.md), telling one real talk about VCSELSim.
+     Copy the structure, never the numbers. Figures and clips are placeholders here. -->
+<script type="application/json" id="deck-meta">{"title": "VCSELSim", "arc": "reveal", "pronounce": {"VCSELSim": "Vixel Sim", "VCSEL": "vixel", "GitHub": "Git Hub"}}</script>
+
+<section class="t-statement over" data-title="This is light, trapped.">
+  <div class="ph">full-bleed figure: the light field between the mirrors</div>
+  <h1>This is light, trapped.</h1>
+  <aside class="notes">This is light, trapped between two mirrors. The space it lives in is less than a thousandth of a millimetre long.</aside>
+</section>
+
+<section class="t-number" data-title="Only 2% of the loss is useful light.">
+  <div class="num-big">2%</div>
+  <h2>of the loss is useful light.</h2>
+  <p class="src">Mirror loss 0.80 of 39.5 per cm, oxide-contact device</p>
+  <aside class="notes">It's a laser called a VCSEL, and it shines straight up from its chip. But in this design, only two percent of the loss is light getting out. The rest is absorbed inside.</aside>
+</section>
+
+<section class="t-statement" data-title="You can’t see where it goes.">
+  <h1>You can’t see<br>where it goes.</h1>
+  <aside class="notes">And a finished laser won't tell you where it went. You measure one threshold, for the whole stack at once.</aside>
+</section>
+
+<section class="t-reveal" data-title="Now you can. VCSELSim.">
+  <p class="kicker">Now you can</p>
+  <h1 class="xl">VCSELSim</h1>
+  <p class="lede at" data-at="1">An open-source simulator that opens the laser up.</p>
+  <aside class="notes">Now you can. This is VCSELSim: an open-source simulator that opens the laser up, layer by layer.</aside>
+</section>
+
+<section class="t-demo" data-title="Change a layer, and it solves again.">
+  <div class="ph">demo clip: media/edit.mp4 (record_demo.cjs)</div>
+  <aside class="notes">Here's the laser. Every layer is a row you can edit. I'll take one, the contact, and make it perfectly clear. It solves again, right away. The loss inside drops from thirty eight point seven to eight point nine.</aside>
+</section>
+
+<section class="t-number" data-title="77% sits in one layer.">
+  <div class="num-big">77%</div>
+  <h2>sits in one layer.</h2>
+  <p class="lede at" data-at="1">The contact. 46 nanometres thin.</p>
+  <aside class="notes">So there's the culprit. One contact layer, forty six nanometres thin, takes seventy seven percent of the loss inside.</aside>
+</section>
+
+<section class="t-compare" data-title="Swap it. Need a quarter of the gain.">
+  <h2>Swap it.<br>Need a quarter of the gain.</h2>
+  <div class="vs"><div><b>39.5</b><span>oxide contact</span></div>
+  <i>→</i><div class="at win" data-at="1"><b>10.4</b><span>tunnel junction</span></div>
+  </div>
+  <p class="src">Threshold modal gain, per cm</p>
+  <aside class="notes">Swap that contact for a tunnel junction, and the gain it needs to start falls. From thirty nine point five, to ten point four.</aside>
+</section>
+
+<section class="t-trio" data-title="One core. Three ways in.">
+  <h2>One core. Three ways in.</h2>
+  <div class="trio"><div class="at" data-at="1"><b>App</b><span>edit a layer, watch it move</span></div>
+  <div class="at" data-at="2"><b>Command line</b><span>sweep any parameter</span></div>
+  <div class="at" data-at="3"><b>Python</b><span>script the same solver</span></div>
+  </div>
+  <aside class="notes">One solver, and three ways to use it. An app, for exploring. A command line, for sweeps. And Python, for everything else.</aside>
+</section>
+
+<section class="t-statement" data-title="It shows you its misses, too.">
+  <h1>It shows you<br>its misses, too.</h1>
+  <p class="lede at" data-at="1">10 of 10 benchmarks inside tolerance. Largest miss: 26%.</p>
+  <aside class="notes">It's also honest. All ten benchmarks against a published thesis land inside their tolerance, and the largest miss, twenty six percent, is written up next to the hits. It's early: version zero point one.</aside>
+</section>
+
+<section class="t-close" data-title="See the loss before you build the laser.">
+  <h1>See the loss<br>before you build<br>the laser.</h1>
+  <p class="lede at" data-at="1">github.com/jlnerd/VCSELSim</p>
+  <aside class="notes">So the next time you design a laser, see the loss before you build it. VCSELSim is open source, and it's on GitHub today.</aside>
+</section>

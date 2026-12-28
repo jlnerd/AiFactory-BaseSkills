@@ -8,34 +8,64 @@ Core [Claude Code](https://code.claude.com) skills for running an **AI software 
 
 This repository is a Claude Code **plugin marketplace**. It currently publishes one plugin, `aifactory-base`, which will hold the base skills that every factory project shares.
 
-> **Status:** early. The marketplace and plugin are in place, and the first skills, `plan-through-questioning`, `big-plan`, `run-multi-phase-issue`, `run-single-phase-issue`, `performance-review-and-fix`, `integrate-learnings` and `wayfinder`, have been added.
+> **Status:** early. The marketplace and plugin are in place, and the first skills, `new-work`, `plan-through-questioning`, `big-plan`, `run-multi-phase-issue`, `run-single-phase-issue`, `performance-review-and-fix`, `integrate-learnings`, `wayfinder`, `podcast`, `text-to-speech`, `audiobook`, `experiment-report`, `academic-paper` and `html-presentation`, have been added.
+
+**Docs:** <https://jlnerd.github.io/AiFactory-BaseSkills/>
 
 ## Install
 
-In Claude Code (2.1.275 or later), run:
+### claude.ai and the Claude desktop app
 
-```
+This adds the plugin to your account, so you have it in chat, Cowork and Claude Code, including cloud sessions.
+
+1. Open [Customize > Plugins](https://claude.ai/customize/plugins).
+2. Select **Add > Add marketplace > Add from a repository** and enter `jlnerd/AiFactory-BaseSkills`.
+3. Add the `aifactory-base` plugin from that marketplace.
+4. Start a new session.
+
+### Claude Code
+
+Skip this if you added the plugin on claude.ai and Claude Code is signed in to the same account: it syncs on its own. A plugin installed this way stays on that machine.
+
+In a session (2.1.275 or later):
+
+```text
 /plugin install aifactory-base --marketplace jlnerd/AiFactory-BaseSkills
 ```
 
-On older versions, add the marketplace first and then install the plugin:
+From a shell or setup script (2.1.292 or later):
 
+```bash
+claude plugin install aifactory-base --marketplace jlnerd/AiFactory-BaseSkills
 ```
+
+On older versions, add the marketplace and then install:
+
+```text
 /plugin marketplace add jlnerd/AiFactory-BaseSkills
 /plugin install aifactory-base@aifactory-base
 ```
 
-Once installed, skills are namespaced by the plugin, for example `/aifactory-base:<skill-name>`. Claude can also invoke them on its own when a task matches a skill's description.
+### Check that it worked
+
+Skills are named after the plugin, for example `/aifactory-base:big-plan`. Type `/` to see them, or run `claude plugin list` in a shell.
 
 ## Skills
 
-- `plan-through-questioning`: interviews you in rounds until a plan is fully worked out. Adapted from Matt Pocock's [grill-me](https://github.com/mattpocock/skills) (MIT); see [NOTICE.md](plugins/aifactory-base/NOTICE.md).
+- `new-work`: finds and ranks the next work worth doing in a repository or across a project (issues, improvements, studies), files what you pick and asks before starting sessions. Use it when you wonder what to do next.
+- `plan-through-questioning`: interviews you in rounds until a plan is fully worked out, offering concept mockups when the idea is a new game. Adapted from Matt Pocock's [grill-me](https://github.com/mattpocock/skills) (MIT); see [NOTICE.md](plugins/aifactory-base/NOTICE.md).
 - `big-plan`: an Opus sub-agent writes a full SDLC plan for a task (requirements through live QA, with simplify and performance passes); never committed, posted to the issue if there is one. Run it after `plan-through-questioning` if you want an interview first.
 - `run-multi-phase-issue`: orchestrates one sub-agent per SDLC phase to take a GitHub issue to a merged pull request, with a prefixed progress comment per phase. It merges on green CI and resolved review without asking.
 - `run-single-phase-issue`: takes a small, well-scoped GitHub issue to a merged pull request in one pass, with one agent plus an Opus Plan sub-agent for the plan and a simplify pass. It merges on green CI and resolved review without asking; for big issues use `run-multi-phase-issue`.
 - `performance-review-and-fix`: profiles code to find bottlenecks, then fixes them in a test-guarded, measured loop to cut CPU/wall time, memory, I/O, and build or bundle cost.
 - `integrate-learnings`: folds session learnings into `CLAUDE.md` and `.claude/rules/`, then compacts the instruction corpus under a token budget (default 20K) by moving detail into docs behind pointers. Use after a merged PR or a corrected session.
-- `wayfinder`: charts an effort too big for one session as a prioritized map of `[wayfinder:{type}:{map}:P{n}]` tickets on GitHub, resolves decision tickets by questioning, runs implement tickets through `run-multi-phase-issue` (follow-ups through `run-single-phase-issue`), then loops whole-map QA until it passes. UI looks are settled by choosing among rendered mockups before any UI is built. Each ticket runs in a fresh context (a sub-agent, or a separate session for implement tickets). Manual-invoke only; adapted from Matt Pocock's [wayfinder](https://github.com/mattpocock/skills) (MIT); see [NOTICE.md](plugins/aifactory-base/NOTICE.md).
+- `wayfinder`: charts an effort too big for one session as a prioritized map of `[wayfinder:{type}:{map}:P{n}]` tickets on GitHub, resolves decision tickets by questioning, runs implement tickets through `run-multi-phase-issue` (follow-ups through `run-single-phase-issue`), then loops whole-map QA until it passes, and always finishes with an HTML report (an experiment report when warranted) with a podcast, plus an HTML presentation. UI looks are settled by choosing among rendered mockups before any UI is built. For a new game, charting can optionally include concept mockups. Each ticket runs in a fresh context (a sub-agent, or a separate session for implement tickets). Manual-invoke only; adapted from Matt Pocock's [wayfinder](https://github.com/mattpocock/skills) (MIT); see [NOTICE.md](plugins/aifactory-base/NOTICE.md).
+- `podcast`: turns any context (Markdown, a slide deck, PDF, web page, repository or topic) into a two-host MP3 with chapters and a transcript, voiced locally with Kokoro or, on request, OpenAI or ElevenLabs. Run it with `/podcast`. Pipeline adapted from [Podcastfy](https://github.com/souzatharsis/podcastfy) (Apache-2.0); see [NOTICE.md](plugins/aifactory-base/NOTICE.md).
+- `text-to-speech`: reads any page or text aloud in its own words, with characters' voices for dialogue and plain-speech explanations of figures and tables, and puts a player at the top of the page. Use it for a readout of anything.
+- `audiobook`: reads a book or long document aloud word for word, one chapter at a time, with one narrator, optional character voices held constant by a cast file, and an optional single M4B or MP3 of the whole book. The book form of `text-to-speech`.
+- `experiment-report`: writes a machine learning experiment up as a Markdown report with pitch-black-by-default figures (plus light mode) checked in both modes, sound statistics, has independent sub-agents review the first draft, and puts a short podcast at the top by default. Use it to write up or review an experiment, benchmark or ablation.
+- `academic-paper`: takes a research idea to a submission-ready paper by wrapping `wayfinder`: default research rounds, a frozen protocol, experiments with reports, the paper, then simulated peer review and reproduction looped with fixes, shipped as an HTML page with a spoken readout of the paper at the top (PDF export on request). Also writes research-review papers (sourced syntheses with no experiments) in waves of agents with independent source checking. Manual-invoke only.
+- `html-presentation`: makes a narrated HTML slide deck with recorded demos, presenter notes, a Play button and an optional MP4, in a design template the repository keeps (first run interviews you with rendered samples), using one of four story arcs, publishable to GitHub Pages. Use for presentations, talks and demo walkthroughs.
 
 ## Repository layout
 
@@ -49,6 +79,7 @@ Once installed, skills are namespaced by the plugin, for example `/aifactory-bas
 │       │   └── plugin.json       # plugin manifest: name, version, metadata
 │       ├── skills/               # one folder per skill, each with a SKILL.md
 │       └── README.md
+├── docs/                         # VitePress site
 ├── .github/workflows/validate.yml  # CI: validates the marketplace and every plugin
 └── LICENSE
 ```
@@ -60,13 +91,17 @@ Validate the marketplace and plugin locally with the Claude Code CLI, the same c
 ```bash
 claude plugin validate --strict .
 claude plugin validate --strict plugins/aifactory-base
+python3 tests/test_pack.py
+npm ci && npm run docs:build
 ```
+
+Preview the docs with `npm run docs:dev`. The site is served from the `gh-pages` branch.
 
 ### Adding a skill
 
 1. Create `plugins/aifactory-base/skills/<skill-name>/SKILL.md` with YAML frontmatter containing `name` and `description`. The description is what Claude matches requests against, so say *when* to use the skill.
 2. Put any supporting files (scripts, references, templates) in the same skill folder.
-3. Run the validation commands above.
+3. Add the skill to `docs/.vitepress/skills.mts` and `docs/skills/index.md`, then run the commands above.
 4. Bump `version` in `plugins/aifactory-base/.claude-plugin/plugin.json` following [semver](https://semver.org).
 
 ## Contributing
@@ -76,3 +111,7 @@ Issues and pull requests are welcome. Every pull request must pass the **Validat
 ## License
 
 [Apache License 2.0](LICENSE)
+
+## About the author
+
+Learn more about John Leonard on his [Portfolio page](https://jlnerd.github.io/Portfolio/).

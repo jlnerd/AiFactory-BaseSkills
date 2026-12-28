@@ -1,0 +1,141 @@
+"""Offline tests for the paper checkers: python3 -m unittest discover -s scripts"""
+
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+import check_citations as cc
+import check_paper as cp
+import paperlib as pl
+
+PANDOC = unittest.skipUnless(shutil.which("pandoc"), "pandoc is not installed")
+
+
+class Tmp(unittest.TestCase):
+    def setUp(self):
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        self.dir = Path(holder.name)
+
+    def write(self, name, text):
+        path = self.dir / name
+        path.write_text(text, encoding="utf-8")
+        return path
+
+
+class Tokens(Tmp):
+    def test_results_and_numbering(self):
+        self.write("main.json", json.dumps({"acc": {"value": 0.5, "format": "{:.1%}"}, "n": 10}))
+        values = pl.load_results(self.dir)
+        text, problems = pl.expand("{{res:main.acc}} of {{res:main.n}}; Figure {{fig:b}}. "
+                                   "Figure {{def:fig:a}}. {{fig:a}} Figure {{def:fig:b}}.", values)
+        self.assertEqual((text, problems), ("50.0% of 10; Figure 2. Figure 1. 1 Figure 2.", []))
+
+    def test_problems(self):
+        for body in ("{{res:main.no}}", "{{fig:gone}}", "{{def:tab:t}}"):
+            self.assertEqual(len(pl.expand(body, {})[1]), 1, body)
+
+    def test_unformatted_float_is_refused(self):
+        self.write("a.json", '{"x": 0.1}')
+        with self.assertRaises(ValueError):
+            pl.load_results(self.dir)
+
+    def test_bib_nested_braces_and_bare_values(self):
+        entry = pl.parse_bib('@article{k, title={A {GPU} study}, year=2024, doi="10.1/x"}')["k"]
+        self.assertEqual((entry["title"], entry["year"], entry["doi"]),
+                         ("A GPU study", "2024", "10.1/x"))
+
+
+@PANDOC
+class Paper(Tmp):
+    def check(self, body, anonymous=False):
+        self.write("refs.bib", "@misc{a, title={T}, author={Doe, J}, year={2020}}")
+        return cp.check_text(self.write("paper.md", "# T\n\n" + body), {}, anonymous)
+
+    def test_clean_and_math_code_and_email_are_not_citations(self):
+        body = "As shown [@a]. $x_{{1}} = 2.5$ `@nope` mail x@example.org"
+        self.assertEqual(self.check(body), ([], []))
+
+    def test_each_error(self):
+        for body in ("TODO", "[@zz]", "{{fig:gone}}", "![x](none.png)"):
+            self.assertTrue(self.check(body)[0], body)
+
+    def test_anonymity(self):
+        for body in ("x@example.org", "github.com/someone/repo", "our previous work",
+                     "**Authors:** Jane Doe", "## Acknowledgements"):
+            self.assertTrue(self.check(body, anonymous=True)[0], body)
+        self.assertEqual(self.check("**Authors:** Anonymous", anonymous=True)[0], [])
+
+    def test_typed_numbers_warn(self):
+        self.assertEqual(len(self.check("we get 97.1%")[1]), 1)
+
+    def test_word_count_stops_at_references(self):
+        self.assertEqual(cp.body_words("one two\n\n## References\n\nthree"), 2)
+
+    def test_build(self):
+        import build_paper
+
+        self.write("refs.bib", "@misc{a, title={Zebra}, author={Doe, Jo}, year={2020}}")
+        source = self.write("paper.md", "# My title\n\nWe get {{res:main.n}} [@a]. $x^2$\n")
+        self.write("main.json", '{"n": 42}')
+        html = build_paper.build(source, self.dir)
+        for part in ("<title>My title</title>", "We get 42", "Zebra", "<math", 'data-report-theme="dark"'):
+            self.assertIn(part, html)
+
+
+class Claims(Tmp):
+    def test_claims(self):
+        self.write("r.json", "{}")
+        head = "| id | claim | evidence | status |\n"
+        (self.dir / "results").mkdir()
+        self.write("results/r.json", "{}")
+        head += "| --- | --- | --- | --- |\n"
+        good = self.write("claims.md", head + "| C1 | x | results/r.json | supported |\n| C2 | y | | dropped |\n")
+        self.assertEqual(cp.check_claims(good), [])
+        ok = "| C1 | x | results/r.json | supported |\n"
+        for row in ("| C2 | x | | supported |", "| C2 | x | results/no.json | supported |",
+                    "| C2 | x | r.json | supported |", "| C2 | x | /etc/hostname | supported |",
+                    "| C2 | x | results/r.json | planned |", "| **C2** | x | | planned |"):
+            self.assertEqual(len(cp.check_claims(self.write("c.md", head + ok + row))), 1, row)
+        dropped = self.write("d.md", head + "| C1 | x | | dropped |\n")
+        self.assertEqual(len(cp.check_claims(dropped)), 1)
+
+
+
+class Citations(unittest.TestCase):
+    ENTRY = {"title": "Deep learning", "author": "LeCun, Yann and Bengio, Yoshua",
+             "year": "2015", "doi": "10.1038/nature14539"}
+    RECORD = {"title": "Deep learning", "authors": ["LeCun", "Bengio"], "year": 2015,
+              "source": "crossref"}
+
+    def status(self, record=RECORD, **change):
+        return cc.compare({**self.ENTRY, **change}, record)[0]
+
+    def test_match_and_mismatches(self):
+        self.assertEqual(self.status(), "verified")
+        self.assertEqual(self.status(author="Yann LeCun"), "verified")
+        self.assertEqual(self.status(author="Goodfellow, Ian"), "mismatch")
+        self.assertEqual(self.status(title="Shallow forests"), "mismatch")
+        self.assertEqual(self.status(year="2001"), "mismatch")
+        self.assertEqual(self.status(record=None), "missing")
+        oliver = {**self.RECORD, "authors": ["Oliver"]}
+        self.assertEqual(self.status(record=oliver, author="Li, Wei"), "mismatch")
+        glued = {**self.RECORD, "authors": ["LeCunYann"]}
+        self.assertEqual(self.status(record=glued), "verified")
+        self.assertEqual(self.status(author=""), "unchecked")
+        self.assertEqual(self.status(year=""), "unchecked")
+
+    def test_no_identifier_and_no_match_is_unchecked_not_missing(self):
+        self.assertEqual(self.status(record={**self.RECORD, "title": "Other"}, doi=""),
+                         "unchecked")
+
+    def test_arxiv_id(self):
+        self.assertEqual(cc.arxiv_id({"eprint": "1706.03762v5"}), "1706.03762")
+        self.assertEqual(cc.arxiv_id({"journal": "arXiv preprint arXiv:2602.05930"}), "2602.05930")
+        self.assertIsNone(cc.arxiv_id({"url": "https://example.org/2024.12345"}))
+
+
+if __name__ == "__main__":
+    unittest.main()

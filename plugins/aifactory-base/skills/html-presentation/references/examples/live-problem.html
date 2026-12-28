@@ -1,0 +1,66 @@
+<!-- Example of the live-problem arc (references/arc-live-problem.md), telling one real talk about VCSELSim.
+     Copy the structure, never the numbers. Figures and clips are placeholders here. -->
+<script type="application/json" id="deck-meta">{"title": "VCSELSim", "arc": "live-problem", "pronounce": {"VCSELSim": "Vixel Sim", "VCSEL": "vixel", "GitHub": "Git Hub"}}</script>
+
+<section class="t-demo" data-title="Where does this laser lose its light?">
+  <ol class="track"><li class="cur">Ask</li><li class="">Guess</li><li class="">Look</li><li class="">Zoom in</li><li class="">Isolate</li><li class="">Swap</li><li class="">Check</li><li class="">Yours</li></ol>
+  <h2>Where does this laser lose its light?</h2>
+  <div class="ph">demo clip: media/tour.mp4 (record_demo.cjs)</div>
+  <aside class="notes">This is a real laser design, open in VCSELSim. It loses thirty eight point seven per centimetre of light inside itself. So, where does the light go?</aside>
+</section>
+
+<section class="t-pause" data-title="Take a guess" data-hold="4">
+  <ol class="track"><li class="done">Ask</li><li class="cur">Guess</li><li class="">Look</li><li class="">Zoom in</li><li class="">Isolate</li><li class="">Swap</li><li class="">Check</li><li class="">Yours</li></ol>
+  <h2>Take a guess</h2>
+  <div class="trio"><div><b>A</b><span>Out through the mirrors</span></div>
+  <div><b>B</b><span>Into the semiconductor<br>810 nm of it</span></div>
+  <div><b>C</b><span>Into the contact<br>46 nm thin</span></div>
+  </div>
+  <div class="count"><i></i></div>
+  <aside class="notes">Take a guess. The mirrors, the semiconductor, or the thin electrical contact?</aside>
+</section>
+
+<section class="t-demo" data-title="Ask the simulator">
+  <ol class="track"><li class="done">Ask</li><li class="done">Guess</li><li class="cur">Look</li><li class="">Zoom in</li><li class="">Isolate</li><li class="">Swap</li><li class="">Check</li><li class="">Yours</li></ol>
+  <h2>Ask the simulator</h2>
+  <div class="ph">demo clip: media/ito.mp4 (record_demo.cjs)</div>
+  <div class="call at" data-at="2"><b>29.8</b> of 38.7 is the contact</div>
+  <aside class="notes">Let's ask. One command splits the loss, layer by layer. It's the contact. Twenty nine point eight, out of thirty eight point seven.</aside>
+</section>
+
+<section class="t-evidence" data-title="C: 5% of the cavity, 77% of the loss">
+  <ol class="track"><li class="done">Ask</li><li class="done">Guess</li><li class="done">Look</li><li class="cur">Zoom in</li><li class="">Isolate</li><li class="">Swap</li><li class="">Check</li><li class="">Yours</li></ol>
+  <h2>C: 5% of the cavity, 77% of the loss</h2>
+  <div class="ph">diagram: share of length against share of loss</div>
+  <aside class="notes">The answer is C. The contact is five percent of the cavity's length, and seventy seven percent of the loss inside it. The designer had even hidden it where the light is weakest.</aside>
+</section>
+
+<section class="t-demo" data-title="Prove it: make only the contact clear">
+  <ol class="track"><li class="done">Ask</li><li class="done">Guess</li><li class="done">Look</li><li class="done">Zoom in</li><li class="cur">Isolate</li><li class="">Swap</li><li class="">Check</li><li class="">Yours</li></ol>
+  <h2>Prove it: make only the contact clear</h2>
+  <div class="ph">demo clip: media/edit.mp4 (record_demo.cjs)</div>
+  <aside class="notes">But is that the cause? Change one thing only: make the contact perfectly clear. The loss falls from thirty eight point seven to eight point nine. Nothing else changed, so it was the contact.</aside>
+</section>
+
+<section class="t-demo" data-title="You can’t buy a clear contact, so swap it">
+  <ol class="track"><li class="done">Ask</li><li class="done">Guess</li><li class="done">Look</li><li class="done">Zoom in</li><li class="done">Isolate</li><li class="cur">Swap</li><li class="">Check</li><li class="">Yours</li></ol>
+  <h2>You can’t buy a clear contact, so swap it</h2>
+  <div class="ph">demo clip: media/tj.mp4 (record_demo.cjs)</div>
+  <div class="call at" data-at="2">Gain needed: 39.5 → <b>10.4</b> per cm</div>
+  <aside class="notes">No real contact is perfectly clear, so try a different one. This is the same laser family, with a tunnel junction instead. The gain it needs falls from thirty nine point five to ten point four.</aside>
+</section>
+
+<section class="t-evidence" data-title="Should you believe it? Mostly">
+  <ol class="track"><li class="done">Ask</li><li class="done">Guess</li><li class="done">Look</li><li class="done">Zoom in</li><li class="done">Isolate</li><li class="done">Swap</li><li class="cur">Check</li><li class="">Yours</li></ol>
+  <h2>Should you believe it? Mostly</h2>
+  <table class="nums"><tr><th>Gain needed, per cm</th><th>VCSELSim</th><th>Thesis</th></tr><tr><td>Oxide contact</td><td>39.5</td><td>≈ 41.6</td></tr><tr class="hot"><td>Tunnel junction</td><td>10.4</td><td>≈ 14.1</td></tr></table>
+  <p class="read at" data-at="1">Right order, right size of drop. The second number is 26% low.</p>
+  <aside class="notes">Should you believe it? Check against the published values. The oxide design is five percent off. The tunnel junction is twenty six percent low, because some absorption values are assumptions. The ranking holds. The exact numbers need care.</aside>
+</section>
+
+<section class="t-close" data-title="Ask, isolate, swap, check. Now try yours">
+  <ol class="track"><li class="done">Ask</li><li class="done">Guess</li><li class="done">Look</li><li class="done">Zoom in</li><li class="done">Isolate</li><li class="done">Swap</li><li class="done">Check</li><li class="cur">Yours</li></ol>
+  <h1>Ask, isolate, swap, check.</h1>
+  <p class="lede at" data-at="1">Now try yours: github.com/jlnerd/VCSELSim</p>
+  <aside class="notes">That's the whole method: ask, isolate, swap, and check. Now try it on your own laser. VCSELSim is open source, on GitHub.</aside>
+</section>

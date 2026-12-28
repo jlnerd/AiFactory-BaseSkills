@@ -14,7 +14,7 @@ Goal: bring the always-loaded instruction corpus under the token budget without 
 5. **Scope rules.** If a rule only matters for some files, add `paths:` frontmatter so it stops counting toward the always-loaded total.
 6. **Stop** once under budget with some headroom. Do not compress further for its own sake: readability and clear conditions beat saved tokens.
 
-Never edit user-level `~/.claude` files. Never loosen or drop a requirement to save tokens.
+Never edit user-level `~/.claude` or `~/.gemini/config` files. Never loosen or drop a requirement to save tokens.
 
 ## Coverage check
 

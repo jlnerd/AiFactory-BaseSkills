@@ -1,0 +1,92 @@
+// Deck player. DATA = {slides:[{say:[sentences], cue:[seconds], dur, hold, audio}]}
+const DATA = JSON.parse(document.getElementById('deck-data').textContent);
+const $ = s => document.querySelector(s), S = [...document.querySelectorAll('.s')], audio = new Audio();
+const segs = [...document.querySelectorAll('.prog button')], narrated = DATA.slides.every(s => s.audio);
+let i = 0, playing = false, paused = false, ended = false, token = 0, cueNo = -1, vstate = 'none', vt = 0, quiet = 0;
+const vid = () => S[i].querySelector('video');
+function fit() {
+  const w = $('.stagewrap');
+  if (w.clientWidth) $('.stage').style.transform = `scale(${Math.min(w.clientWidth / 1280, w.clientHeight / 720)})`;
+}
+function reveal(c) { S[i].querySelectorAll('.at').forEach(a => a.classList.toggle('in', +a.dataset.at <= c)); }
+function mark() {
+  [...$('.notes p').children].forEach((x, k) => x.classList.toggle('cur', k === cueNo));
+  $('.cc').textContent = DATA.slides[i].say[cueNo] || '';
+}
+function show() {
+  S.forEach((s, k) => { s.classList.toggle('on', k === i); if (k !== i) s.querySelector('video')?.pause(); });
+  reveal(-1); cueNo = -1;
+  $('.num').textContent = `${i + 1} / ${S.length}`;
+  $('.notes p').replaceChildren(...DATA.slides[i].say.map(t => Object.assign(document.createElement('span'), { textContent: t + ' ' })));
+  segs.forEach((b, k) => b.firstChild.style.setProperty('--p', k < i ? '100%' : '0%'));
+  mark();
+}
+function label() { $('.play').textContent = playing ? 'Pause' : ended ? 'Replay' : 'Play'; document.body.classList.toggle('playing', playing || paused); }
+function go(n) {
+  n = Math.max(0, Math.min(S.length - 1, n));
+  if (n === i) return;
+  token++; audio.pause(); vid()?.pause(); i = n; paused = ended = false; show(); label();
+  if (playing) start();
+}
+function pause() { playing = false; paused = true; token++; audio.pause(); vid()?.pause(); label(); }
+function play() {
+  if (!narrated) return;
+  playing = true;
+  if (paused) { paused = false; label(); audio.play().catch(pause); if (vstate === 'run') vid().play(); return loop(); }
+  if (ended) { ended = false; i = 0; show(); }
+  label(); start();
+}
+function start() {
+  const v = vid();
+  audio.src = DATA.slides[i].audio; vstate = v ? 'wait' : 'none'; quiet = 0;
+  if (v) { v.currentTime = 0; v.onended = v.onerror = () => vstate = 'done'; }
+  audio.play().catch(pause);
+  loop();
+}
+function loop() {
+  const tk = ++token; let last = performance.now();
+  const step = now => {
+    if (tk !== token || !playing) return;
+    const dt = now - last; last = now;
+    const s = DATA.slides[i], t = audio.currentTime, v = vid();
+    let c = -1; s.cue.forEach((x, k) => { if (audio.ended || t >= x - .05) c = k; });
+    if (c !== cueNo) {
+      cueNo = c; mark(); reveal(c);
+      if (vstate === 'wait' && c >= +(v.dataset.from || 0)) { vstate = 'run'; vt = 0; v.play().catch(() => vstate = 'done'); }
+    }
+    if (vstate === 'run') { vt += dt; if (vt > (v.duration || 30) * 1000 + 3000) vstate = 'done'; }
+    segs[i].firstChild.style.setProperty('--p', Math.min(100, 100 * t / s.dur).toFixed(1) + '%');
+    if (audio.ended && (vstate === 'none' || vstate === 'done')) {
+      quiet += dt;
+      if (quiet > 350 + 1000 * s.hold) {
+        if (i < S.length - 1) { i++; show(); return start(); }
+        playing = false; ended = true; token++; segs[i].firstChild.style.setProperty('--p', '100%'); return label();
+      }
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+const toggle = (btn, el) => { const h = $(el).hidden = !$(el).hidden; $(btn).setAttribute('aria-pressed', !h); };
+$('.play').onclick = () => playing ? pause() : play();
+if (!narrated) { $('.play').disabled = true; $('.play').textContent = 'Not narrated'; }
+$('.prev').onclick = () => go(i - 1); $('.next').onclick = () => go(i + 1);
+segs.forEach((b, k) => b.onclick = () => go(k));
+$('.ccb').onclick = () => toggle('.ccb', '.cc'); $('.nb').onclick = () => toggle('.nb', '.notes');
+$('.fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('.deckbox').requestFullscreen?.().catch(() => {});
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(i + 1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(i - 1); }
+  else if (e.key === ' ' && !e.target.closest('button,a')) { e.preventDefault(); $('.play').click(); }
+  else if (e.key === 'n') $('.nb').click();
+  else if (e.key === 'c') $('.ccb').click();
+});
+new ResizeObserver(fit).observe($('.stagewrap')); fit(); show();
+// Hooks for export_video.cjs and check_deck.cjs.
+window.deckAPI = {
+  count: S.length,
+  slide(n) { i = n; show(); return DATA.slides[n]; },
+  state(c) { cueNo = c; reveal(c); mark(); },
+};
+if (location.hash === '#export') { document.documentElement.classList.add('export'); fit(); }

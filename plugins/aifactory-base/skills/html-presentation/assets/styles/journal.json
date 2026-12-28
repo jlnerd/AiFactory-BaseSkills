@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "style": "journal",
+  "colors": {"bg": "#f7f8fb", "fg": "#14213d", "muted": "#566079", "accent": "#0b6e8a", "panel": "#ffffff", "line": "#d5dae6"},
+  "fonts": {"head": "serif", "body": "sans"},
+  "headline": "solid",
+  "audience": "",
+  "arc": "claim-and-proof",
+  "narration": {"engine": "kokoro", "voice": "af_heart"},
+  "pronounce": {},
+  "publish": {"public_ok": false, "path": "docs/public/presentations"}
+}

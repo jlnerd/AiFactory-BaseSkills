@@ -10,7 +10,7 @@ Interview the user relentlessly until you reach a shared understanding. Map this
 
 Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the frontier in one round, then wait for the user's answers before the next round.
 
-**Ask with the `AskUserQuestion` tool**, not as a block of questions in chat text. The user answers in the built-in question dialog instead of typing replies to a wall of text.
+**Ask with the question tool** (`AskUserQuestion` in Claude Code or `ask_question` in Antigravity), not as a block of questions in chat text. The user answers in the built-in question dialog instead of typing replies to a wall of text.
 
 - Each tool call takes 1-4 questions. If the frontier has more than 4, send them as consecutive calls of up to 4 (most important first) and recompute the frontier only after all of them are answered.
 - Give each question a short `header` (12 characters or fewer) and a full question ending in `?`.
@@ -25,5 +25,7 @@ Each round the user answers reshapes the tree: settled decisions push the fronti
 Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent, started with a fresh context window rather than a fork of this conversation, to find it. Don't ask the user for anything you could look up yourself. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now. The _decisions_ are the user's: put each to them and wait.
 
 Some questions can't be settled by talking because the user needs something to react to first (for example, how an interaction should feel). When you hit one, say so and suggest building a quick throwaway version, then resume once they have seen it.
+
+**Brainstorming a new game.** When the idea being planned is a new game, even an open-ended one, route to the `game-concept` skill from the `game-dev` plugin once the rounds have turned up candidate directions, so the user chooses with something to look at. Offer it once, as a question; skip the offer if they already saw or declined mockups. On yes, run it; if the plugin isn't loaded, read it with `gh api repos/jlnerd/GameDevSkills/contents/plugins/game-dev/skills/game-concept/SKILL.md -H "Accept: application/vnd.github.raw"`, and take the files it links from the same folder tree. Then carry the choice into the next round. Mockups are pre-production pictures, not the start of acting on the plan. On no, or if the skill can't be read, carry on without it.
 
 The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Summarize the decisions reached, and do not act on them until the user confirms you have reached a shared understanding.

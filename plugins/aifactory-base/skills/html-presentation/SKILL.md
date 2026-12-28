@@ -1,0 +1,77 @@
+---
+name: html-presentation
+description: Make a polished, narrated HTML slide presentation with recorded demo clips, presenter notes, a Play button that walks the slides, and an optional narrated MP4, styled by a design template the repository keeps, and publishable to GitHub Pages docs. Offers four story arcs (claim and proof, keynote reveal, answer first, live problem). Use when the user says /html-presentation, asks for a presentation, slide deck, talk, keynote or demo walkthrough in HTML or as a narrated video about their code, project or results. Not for PowerPoint files or audio-only episodes (use podcast).
+argument-hint: "[topic, files or repository] [audience, length, goal]"
+---
+
+# HTML presentation
+
+One source file (`deck.html`: slides plus presenter notes) becomes a web deck, a narrated Play
+mode and an MP4. `<skill>` below is this skill's directory.
+
+Request: `$ARGUMENTS`
+
+## 1. Design template
+
+Read `.claude/presentation/template.json` from the repository root. **If it is missing, run the
+interview in [interview.md](references/interview.md) before anything else.** The look is the
+user's choice: never write a template on your own. If no one can answer (an unattended session),
+stop and say the interview is needed.
+
+## 2. Brief and arc
+
+Settle the audience, what they should **do** afterwards, the length and the sources. Take what the
+request and the template give; ask only for what is missing and changes the talk.
+
+Pick the arc with [arcs.md](references/arcs.md), which has one file per arc:
+
+| The viewer should | Arc |
+|---|---|
+| believe a result (default) | [claim-and-proof](references/arc-claim-and-proof.md) |
+| get excited | [reveal](references/arc-reveal.md) |
+| decide something | [answer-first](references/arc-answer-first.md) |
+| use the tool | [live-problem](references/arc-live-problem.md) |
+
+## 3. Outline, then approval
+
+Write the one sentence the audience should remember, then one headline per slide, following the
+arc. Show the user the arc, why you chose it, and the headlines with a planned length. Build only
+after they approve or edit it. (Unattended: proceed, and put the outline in your report.)
+
+## 4. Write
+
+Work in `presentations/<slug>/` at the repository root: `deck.html`, `media/`, and the demo step
+scripts. Format and slide layouts: [authoring.md](references/authoring.md). Recording demos and
+voicing notes: [media.md](references/media.md).
+
+Every fact, number, chart and clip must come from the sources. No invented results, no mocked
+screens presented as real. No secrets or private data in slides, notes or recordings.
+
+## 5. Build and check
+
+```bash
+uv run  <skill>/scripts/narrate.py presentations/<slug>
+python3 <skill>/scripts/build.py   presentations/<slug>
+node    <skill>/scripts/check_deck.cjs <output folder> --play --sheet /tmp/sheet.png
+```
+
+Fix every line the check prints, then **look at the contact sheet yourself**: a passing check does
+not mean a slide reads well. `--play` runs in real time.
+
+Video, when asked for:
+
+```bash
+node <skill>/scripts/export_video.cjs <output folder> presentations/<slug>/<slug>.mp4
+```
+
+Needs `ffmpeg`, Node with Playwright and Chromium, and [uv](https://docs.astral.sh/uv/).
+
+## 6. Deliver and publish
+
+Give the user the deck and, if made, the MP4 and `.srt`. For a private page or a file to send,
+build with `--single`. Publishing to the repository's Pages site: follow
+[publishing.md](references/publishing.md). **A Pages site is usually public even when the
+repository is private**, so never set `publish.public_ok` without the user saying yes.
+
+Report the arc, the length, what you could not verify, and that you cannot hear the narration:
+name the words worth a listen.
