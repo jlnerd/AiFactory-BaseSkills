@@ -268,7 +268,7 @@ def closing_numbers(body: str, repo: str) -> set[str]:
         other = match.group(1) or match.group(2)
         if other and other.lower() != repo.lower():
             continue
-        if not NEGATED_RE.search(body[: match.start()]):
+        if not NEGATED_RE.search(body, 0, match.start()):
             numbers.add(match.group(3))
     return numbers
 

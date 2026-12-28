@@ -55,7 +55,7 @@ class Pack(unittest.TestCase):
                 run = subprocess.run([sys.executable, suite.name, "-v"], cwd=suite.parent,
                                      capture_output=True, text=True)
                 for line in run.stderr.splitlines():
-                    if "... skipped" in line or line.startswith("skipped "):
+                    if "skipped '" in line:
                         print(f"{name}: {line}", file=sys.stderr)
                 self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
