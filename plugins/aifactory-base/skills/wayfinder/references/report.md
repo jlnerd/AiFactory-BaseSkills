@@ -45,6 +45,10 @@ and at phone width, in this order:
 5. **Verification**: each QA check, expected and actual, and the QA rounds.
 6. **Open items**: what is unfinished, unverified or filed as a follow-up.
 
+Take its colours and light/dark setting from the repository's docs site:
+`python3 <experiment-report>/scripts/docs_theme.py .` prints both palettes and the site's
+`appearance` (black and white where there is no site).
+
 Open the rendered page in a browser in both modes and look at it.
 
 ## Podcast

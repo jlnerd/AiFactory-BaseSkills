@@ -22,6 +22,7 @@ class BuildTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
+        (self.root / ".git").mkdir()
         self.deck = self.root / "presentations/talk"
         (self.deck / "media").mkdir(parents=True)
         (self.deck / "media/a.mp4").write_bytes(b"clip")
@@ -86,6 +87,88 @@ class BuildTest(unittest.TestCase):
         (self.deck / "deck.html").write_text(DECK.replace("media/a.mp4", "media/../../secret.txt"))
         with self.assertRaisesRegex(build.DeckError, "missing media"):
             self.run_build()
+
+    def docs_site(self, config="export default {}"):
+        folder = self.root / "docs/.vitepress/theme"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder.parent / "config.mts").write_text(config)
+        (folder / "custom.css").write_text(":root{--vp-c-brand-1:#92500a}.dark{--vp-c-brand-1:#ffb454;--vp-c-bg:#000}")
+
+    def edit_template(self, **changes):
+        self.template()
+        path = self.root / build.TEMPLATE
+        path.write_text(json.dumps({**json.loads(path.read_text()), **changes}))
+
+    def page(self, **options):
+        return self.run_build(**options).read_text()
+
+    def assert_two_themes(self, html, accent):
+        self.assertIn(f"--accent:{accent}", html)
+        self.assertIn(":root[data-report-theme=dark]{", html)
+        self.assertIn('id="theme"', html)
+
+    def assert_one_theme(self, html, accent, mode):
+        self.assertIn(f"--accent:{accent}", html)
+        self.assertIn(f'data-report-theme="{mode}"><head>', html)
+        self.assertNotIn('id="theme"', html)
+        self.assertNotIn("data-appearance=\"", html)
+
+    def test_without_a_docs_site_the_template_colors_stay(self):
+        self.template()
+        self.assert_one_theme(self.page(), "#2997ff", "dark")
+
+    def test_docs_colors_win_over_a_template(self):
+        self.template()
+        self.docs_site()
+        html = self.page()
+        self.assert_two_themes(html, "#92500a")
+        self.assertIn("--accent:#ffb454", html)
+        self.assertIn("--bg:#000;", html)
+        self.assertIn('data-report-theme="light" data-appearance="auto"', html)
+        self.assertIn("store=true", html)
+
+    def test_palette_template_and_presets_keep_their_own(self):
+        self.docs_site()
+        self.edit_template(palette="template")
+        self.assert_one_theme(self.page(), "#2997ff", "dark")
+        self.template()
+        self.assert_one_theme(self.page(style="journal"), "#0b6e8a", "light")
+
+    def test_paired_colors(self):
+        pair = {"light": {"bg": "#fff", "accent": "#123456"}, "dark": {"bg": "#000", "accent": "#abcdef"}}
+        self.edit_template(colors=pair)
+        html = self.page()
+        self.assert_two_themes(html, "#123456")
+        self.assertIn("--accent:#abcdef", html)
+        self.assertIn("store=false", html)
+        self.edit_template(colors={**pair, "dark": {"bg": "#000"}})
+        with self.assertRaisesRegex(build.DeckError, "same colours"):
+            self.page()
+
+    def test_forced_appearance_fixes_the_theme(self):
+        self.template()
+        for appearance, accent, mode in (("false", "#92500a", "light"), ("'force-dark'", "#ffb454", "dark")):
+            self.docs_site(f"export default {{appearance: {appearance}}}")
+            self.assert_one_theme(self.page(), accent, mode)
+        self.docs_site("export default {appearance: 'force-auto'}")
+        html = self.page()
+        self.assertIn('data-appearance="force-auto"', html)
+        self.assertNotIn('id="theme"', html)
+
+    def test_style_docs_samples_before_a_template_exists(self):
+        with self.assertRaisesRegex(build.DeckError, "docs site"):
+            self.page(style="docs")
+        self.docs_site()
+        self.assert_two_themes(self.page(style="docs"), "#92500a")
+
+    def test_bad_color_is_refused(self):
+        for bad in ("red;}</style><script>", 5):
+            self.edit_template(colors={"bg": bad})
+            with self.assertRaisesRegex(build.DeckError, "hex"):
+                self.page()
+        self.edit_template(colors={"a:b}": "#fff"})
+        with self.assertRaisesRegex(build.DeckError, "name"):
+            self.page()
 
 
 if __name__ == "__main__":

@@ -83,6 +83,10 @@ addEventListener('keydown', e => {
   else if (e.key === 'c') $('.ccb').click();
 });
 new ResizeObserver(fit).observe($('.stagewrap')); fit(); show();
+// Tables that would run off their slide get compact rows (measured once the fonts are in).
+document.fonts.ready.then(() => S.forEach(s => {
+  if (s.querySelector('table') && [...s.children].some(e => e.offsetTop < 24 || e.offsetTop + e.offsetHeight > 696)) s.classList.add('tight');
+}));
 // Hooks for export_video.cjs and check_deck.cjs.
 window.deckAPI = {
   count: S.length,

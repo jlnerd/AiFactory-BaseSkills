@@ -81,8 +81,22 @@ class Paper(Tmp):
         source = self.write("paper.md", "# My title\n\nWe get {{res:main.n}} [@a]. $x^2$\n")
         self.write("main.json", '{"n": 42}')
         html = build_paper.build(source, self.dir)
-        for part in ("<title>My title</title>", "We get 42", "Zebra", "<math", 'data-report-theme="dark"'):
+        # No docs site: the page starts in the system's theme, light without scripts.
+        for part in ("<title>My title</title>", "We get 42", "Zebra", "<math",
+                     'data-report-theme="light" data-appearance="auto"',
+                     "matchMedia('(prefers-color-scheme: dark)')", ":root[data-report-theme=dark]{--bg:#000000"):
             self.assertIn(part, html)
+
+    def test_wide_table_has_no_equal_columns(self):
+        import build_paper
+
+        long = "a long cell " * 8
+        source = self.write("paper.md", f"# T\n\n| a | b |\n|---|---|\n| {long} | {long} |\n")
+        self.assertIn("<colgroup>", pl.pandoc(source.read_text(), "-t", "html5", "--wrap=none"))
+        html = build_paper.build(source, self.dir)
+        self.assertNotIn("<colgroup>", html)
+        self.assertEqual(html.count('<div class="table"><table'), 1)
+        self.assertEqual(html.count("</table></div>"), 1)
 
 
 class Claims(Tmp):

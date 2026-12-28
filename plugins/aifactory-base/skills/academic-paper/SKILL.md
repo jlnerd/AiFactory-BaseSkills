@@ -161,8 +161,12 @@ python3 <skill>/scripts/check_paper.py paper/paper.md --claims claims.md \
 python3 <skill>/scripts/check_citations.py paper/paper.md paper/refs.bib \
     -o reviews/round-<n>/citations.json
 python3 <experiment-report>/scripts/check_render.py paper/paper.html \
-    --shots reviews/round-<n>/render     # then open the screenshots
+    --shots reviews/round-<n>/render     # then open the screenshots, the lightbox ones too
 ```
+
+The page takes the repository docs site's colours and light/dark setting (else black or white,
+following the system), scrolls wide tables and enlarges figures on a tap; `check_render.py` checks
+these, so add no page-level workarounds for them.
 
 Also complete the visual QA gate in [references/visuals.md](references/visuals.md)
 (desktop light mode, dark mode, enlarged lightbox, and `390px` mobile width: no

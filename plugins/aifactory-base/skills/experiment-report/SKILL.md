@@ -6,8 +6,9 @@ argument-hint: "<experiment directory, results files, or description>"
 
 Turn an experiment into a report that a skeptical expert can check: every claim
 traces to a number, every number traces to a file, and the reader can tell what
-was tested from what is guessed. Figures and the HTML export are pitch black by
-default, with a light mode.
+was tested from what is guessed. Figures come in dark and light. The HTML export
+takes the colours and light/dark setting of the repository's VitePress docs site;
+without one it is black or white, following the system.
 
 Paths below are relative to this skill's folder.
 

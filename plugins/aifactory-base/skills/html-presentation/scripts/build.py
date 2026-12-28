@@ -4,6 +4,10 @@
     python3 build.py presentations/my-talk              # -> publish folder, or <deck>/dist
     python3 build.py presentations/my-talk --single     # one self-contained HTML file
     python3 build.py presentations/my-talk --style black --out /tmp/sample   # interview samples
+
+In a repository with a VitePress docs site the deck takes the site's light and dark colours
+(--style docs samples them before a template exists); "palette": "template" in the template keeps
+its own. "colors" may be one palette, or {"light": {...}, "dark": {...}}.
 """
 
 from __future__ import annotations
@@ -18,6 +22,9 @@ import re
 import shutil
 import sys
 from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[2] / "experiment-report" / "scripts"))
+import docs_theme  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 TEMPLATE = Path(".claude/presentation/template.json")
@@ -112,14 +119,55 @@ def output_dir(deck_dir: Path, template: dict, root: Path | None, out: Path | No
     return out
 
 
-def style_css(template: dict) -> str:
-    colors = template["colors"]
+def _checked(colors: dict) -> dict:
+    """A template palette, refused unless every value is a hex colour."""
     for name, value in colors.items():
-        if not re.fullmatch(r"#[0-9a-fA-F]{3,8}", value):
+        if not re.fullmatch(r"[\w-]+", name):
+            raise DeckError(f"template colour name {name!r} may hold only letters, digits and -")
+        if not isinstance(value, str) or not re.fullmatch(r"#[0-9a-fA-F]{3,8}", value):
             raise DeckError(f"template colour {name!r} must be a hex value, not {value!r}")
+    return colors
+
+
+def choose_colors(template: dict, theme: docs_theme.DocsTheme | None,
+                  style: str | None) -> tuple[dict, dict | None, str, str]:
+    """(light, dark, appearance, source); ``dark`` is None for a deck with one fixed theme."""
+    colors = template.get("colors", {})
+    paired = set(colors) == {"light", "dark"}
+    use_docs = style == "docs" or (style is None and theme and template.get("palette") != "template")
+    if use_docs:
+        extra = {} if paired else _checked(colors)
+        light, dark = ({**extra, **{name[2:]: palette[key] for key, name in docs_theme.DECK_NAMES.items()}}
+                       for palette in (theme.light, theme.dark))
+        appearance, source = theme.appearance, f"the docs site ({theme.source})"
+    else:
+        source = f"the {style} preset" if style else "the template"
+        if paired:
+            light, dark, appearance = _checked(colors["light"]), _checked(colors["dark"]), "auto"
+            if set(light) != set(dark):
+                raise DeckError("template colors.light and colors.dark must name the same colours")
+        else:
+            light, dark, appearance = _checked(colors), None, "fixed"
+    if appearance in ("force-light", "force-dark"):
+        light, dark = (dark if appearance == "force-dark" else light), None
+    return light, dark, appearance, source
+
+
+def _is_dark(color: str) -> bool:
+    digits = color.lstrip("#")
+    digits = "".join(c * 2 for c in digits) if len(digits) < 6 else digits
+    red, green, blue = (int(digits[i:i + 2], 16) for i in (0, 2, 4))
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue < 128
+
+
+def style_css(template: dict, light: dict, dark: dict | None) -> str:
+    names = {name: f"--{name}" for name in light}
+    if dark:
+        palettes = docs_theme.theme_css(light, dark, names)
+    else:
+        palettes = ":root{" + ";".join(f"--{name}:{value}" for name, value in light.items()) + "}"
     fonts = template.get("fonts", {})
-    pairs = [f"--{name}:{value}" for name, value in colors.items()]
-    pairs += [f"--{slot}:{FONTS[fonts.get(slot, 'inter')]}" for slot in ("head", "body")]
+    pairs = [f"--{slot}:{FONTS[fonts.get(slot, 'inter')]}" for slot in ("head", "body")]
     faces = "".join(
         "@font-face{font-family:'Inter';font-weight:100 900;font-display:block;"
         f"src:url({data_uri(path)}) format('woff2');unicode-range:{span}}}"
@@ -129,10 +177,11 @@ def style_css(template: dict) -> str:
             (ASSETS / "fonts/inter-greek-wght-normal.woff2", "U+0370-03FF"),
         )
     )
-    return faces + ":root{" + ";".join(pairs) + "}" + (ASSETS / "engine/deck.css").read_text("utf-8")
+    return faces + palettes + ":root{" + ";".join(pairs) + "}" + (ASSETS / "engine/deck.css").read_text("utf-8")
 
 
-def render(meta: dict, slides: list[dict], template: dict, audio: list[dict | None]) -> str:
+def render(meta: dict, slides: list[dict], template: dict, audio: list[dict | None],
+           colors: tuple[dict, dict | None, str, str]) -> str:
     title = html.escape(meta.get("title") or slides[0]["title"] or "Presentation")
     arc = meta.get("arc", template.get("arc", ARCS[0]))
     if arc not in ARCS:
@@ -147,16 +196,28 @@ def render(meta: dict, slides: list[dict], template: dict, audio: list[dict | No
         f'<button style="flex:{a["dur"] if a else 1}" aria-label="Go to slide {n}"><i></i></button>'
         for n, a in enumerate(audio, 1)
     )
+    light, dark, appearance, source = colors
+    root_attrs, script, toggle = "", "", ""
+    if dark:
+        root_attrs = (f' data-report-theme="{docs_theme.starting_theme(appearance)}"'
+                      f' data-appearance="{appearance}"')
+        script = docs_theme.head_script(source.startswith("the docs site"))
+        if appearance != "force-auto":
+            toggle = '<button id="theme" onclick="reportTheme.toggle()">Light / dark</button>'
+    else:  # one theme: name it, so light and dark image pairs still pick the right one
+        forced = appearance.removeprefix("force-") if appearance.startswith("force-") else None
+        mode = forced or ("dark" if _is_dark(light.get("bg", "#000")) else "light")
+        root_attrs = f' data-report-theme="{mode}"'
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     player = (ASSETS / "engine/player.js").read_text("utf-8")
     return f"""<!DOCTYPE html>
-<html lang="{html.escape(meta.get('lang', 'en'))}"><head><meta charset="utf-8">
+<html lang="{html.escape(meta.get('lang', 'en'))}"{root_attrs}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
-<style>{style_css(template)}</style></head>
+<style>{style_css(template, light, dark)}</style>{script}</head>
 <body><main><div class="deckbox arc-{arc} {head}" aria-label="{title}">
 <div class="stagewrap"><div class="stage">{sections}</div><div class="cc" hidden></div></div>
 <div class="prog">{buttons}</div>
-<div class="bar"><button class="play">Play</button><button class="prev" aria-label="Previous slide">‹</button><span class="num"></span><button class="next" aria-label="Next slide">›</button><span class="sp"></span><button class="ccb" aria-pressed="false">Captions</button><button class="nb" aria-pressed="true">Notes</button><button class="fs">Full screen</button></div>
+<div class="bar"><button class="play">Play</button><button class="prev" aria-label="Previous slide">‹</button><span class="num"></span><button class="next" aria-label="Next slide">›</button><span class="sp"></span><button class="ccb" aria-pressed="false">Captions</button><button class="nb" aria-pressed="true">Notes</button>{toggle}<button class="fs">Full screen</button></div>
 <div class="notes"><b>Presenter notes</b><p></p></div></div></main>
 <script type="application/json" id="deck-data">{payload}</script>
 <script>{player}</script></body></html>
@@ -168,7 +229,13 @@ def build(deck_dir: Path, style: str | None = None, out: Path | None = None,
     deck_dir = deck_dir.resolve()
     meta, slides = parse((deck_dir / "deck.html").read_text("utf-8"))
     template, root = find_template(deck_dir)
-    if style:
+    theme = docs_theme.find(deck_dir)
+    if style == "docs":
+        if theme is None:
+            raise DeckError("--style docs needs a VitePress docs site, and none was found")
+        if template is None:
+            template = json.loads((ASSETS / "styles/black.json").read_text("utf-8"))
+    elif style:
         preset = json.loads((ASSETS / "styles" / f"{style}.json").read_text("utf-8"))
         template = {**(template or {}), **{k: preset[k] for k in ("colors", "fonts", "headline")}}
     if template is None:
@@ -212,14 +279,16 @@ def build(deck_dir: Path, style: str | None = None, out: Path | None = None,
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
     target = out / "index.html"
-    target.write_text(render(meta, slides, template, audio), "utf-8")
+    colors = choose_colors(template, theme, style)
+    print(f"colours: from {colors[3]}", file=sys.stderr)
+    target.write_text(render(meta, slides, template, audio, colors), "utf-8")
     return target
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("deck", type=Path, help="folder holding deck.html")
-    parser.add_argument("--style", choices=sorted(p.stem for p in (ASSETS / "styles").glob("*.json")))
+    parser.add_argument("--style", choices=["docs", *sorted(p.stem for p in (ASSETS / "styles").glob("*.json"))])
     parser.add_argument("--out", type=Path)
     parser.add_argument("--single", action="store_true", help="embed all media in one file")
     args = parser.parse_args()

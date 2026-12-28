@@ -25,6 +25,7 @@ A skill is a `SKILL.md` with a name, a description that tells Claude when to use
 | `run-single-phase-issue` | `plan-through-questioning`; hands big issues to `run-multi-phase-issue` |
 | `big-plan` | Can follow `plan-through-questioning` |
 | `experiment-report` | `podcast` |
+| `html-presentation` | `experiment-report` (reads the docs theme), `podcast` (voices the slides) |
 | `audiobook`, `podcast` | `text-to-speech` |
 
 A skill reads the one it builds on instead of copying it, so a fix in one place reaches the others.

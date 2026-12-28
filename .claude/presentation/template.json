@@ -3,11 +3,11 @@
   "style": "black",
   "colors": {
     "bg": "#000000",
-    "fg": "#f5f5f7",
-    "muted": "#a1a1a6",
-    "accent": "#7cb7ea",
-    "panel": "#111113",
-    "line": "#222226"
+    "fg": "#dfdfd6",
+    "muted": "#98989f",
+    "accent": "#ffb454",
+    "panel": "#101013",
+    "line": "#222228"
   },
   "fonts": {
     "head": "inter",

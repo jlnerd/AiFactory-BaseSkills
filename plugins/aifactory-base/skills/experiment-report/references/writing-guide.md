@@ -58,7 +58,9 @@ These follow Lipton and Steinhardt's four trends (see standards.md).
 - Theme-aware figures use `<picture>` with a light `<source>`, a dark `<source>`
   and a dark `<img>` fallback (`figures.picture_snippet` writes it), so dark is
   what viewers without theme support see.
-- The HTML export is pitch black by default with a light/dark button. On GitHub
+- The HTML export takes the docs site's colours and light/dark setting (else
+  black or white, following the system), with a light/dark button; figures
+  enlarge on a tap. On GitHub
   the page background follows the reader's GitHub theme; a Markdown file cannot
   change it.
 - Plain Markdown text and tables follow the viewer's theme already. Do not
