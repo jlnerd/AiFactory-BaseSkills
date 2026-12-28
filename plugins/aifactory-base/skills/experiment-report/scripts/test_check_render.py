@@ -74,6 +74,24 @@ class CheckRenderTest(unittest.TestCase):
         errors = self.page(edit=lambda html: html.replace("</head>", fixed))
         self.assertTrue(any("button covers" in e for e in errors), errors)
 
+    def test_hand_built_page_with_linked_figures_and_no_enlarged_view(self):
+        for mode, color in (("light", (255, 255, 255)), ("dark", (0, 0, 0))):
+            (self.root / f"f {mode}.png").write_bytes(png(color))
+        figure = "".join(f'<img class="{mode}" alt="f" src="f%20{mode}.png">' for mode in ("light", "dark"))
+        head = ("<style>body{background:#fff}:root[data-report-theme=dark] body{background:#000}"
+                "img.dark,:root[data-report-theme=dark] img.light{display:none}"
+                ":root[data-report-theme=dark] img.dark{display:inline}</style>"
+                "<script>var d=document.documentElement;"
+                "d.dataset.reportTheme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';"
+                "function flip(){d.dataset.reportTheme=d.dataset.reportTheme==='dark'?'light':'dark'}</script>")
+        source = self.root / "page.html"
+        source.write_text(f'<!doctype html><html><head><meta name="viewport" content="width=device-width">{head}'
+                          f'</head><body><button id="theme" onclick="flip()">t</button><main>{figure}</main></body></html>')
+        warnings = []
+        errors = check_render.check(source, self.root / "shots", os.environ.get("CHROMIUM_PATH"), warnings)
+        self.assertEqual(errors, [])
+        self.assertIn("dark: tapping a figure does not open it enlarged", warnings)
+
 
 @unittest.skipUnless(READY, "playwright and markdown-it-py are not installed")
 class PageBehaviourTest(unittest.TestCase):
@@ -146,6 +164,20 @@ class PageBehaviourTest(unittest.TestCase):
         page.emulate_media(color_scheme="dark")
         self.assertEqual(self.theme(page), "light")
         self.assertEqual(page.evaluate("localStorage.getItem('vitepress-theme-appearance')"), "dark")
+
+    def test_button_partly_over_text_is_found(self):
+        context = self.browser.new_context(viewport={"width": 375, "height": 800})
+        self.addCleanup(context.close)
+        page = context.new_page()
+        for position in ("fixed", "absolute"):
+            for filler in (0, 2000):
+                page.set_content(f'<body style="margin:0"><button id="theme" style="position:{position};'
+                                 'top:10px;right:0">Light / dark</button>'
+                                 '<h1 style="margin:0;font-size:60px;line-height:1.2;text-align:right">Title</h1>'
+                                 f'<div style="height:{filler}px"></div></body>')
+                self.assertEqual(page.evaluate(check_render.OVERLAP), ["Title"], (position, filler))
+        page.set_content('<button id="theme">t</button><p style="margin-top:60px">below</p>')
+        self.assertEqual(page.evaluate(check_render.OVERLAP), [])
 
     def test_blocked_storage_still_switches(self):
         page = self.open("export default {}", "light")

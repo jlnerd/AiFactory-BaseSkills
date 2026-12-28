@@ -12,7 +12,7 @@ dark page is dark and the light one light; themed figures have a background of t
 right kind (one that differs from the page's is a warning); Mermaid diagrams draw;
 any audio player loads, is visible and sits above the first section; on a
 phone-width screen nothing overflows, the button covers no text, and a tap enlarges
-a figure and Escape closes it. A built page is opened where it is, so files beside
+a figure and Escape closes it (a warning on pages ``render_html.py`` did not build). A built page is opened where it is, so files beside
 it load.
 
 Writes screenshots (default ``reviews/render/``). Passing is not enough: open
@@ -24,12 +24,16 @@ Exit status: 0 passed, 1 failed, 2 could not run (report this as NOT RUN).
 from __future__ import annotations
 
 import argparse
+import base64
+import mimetypes
 import os
 import re
 import shutil
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -48,10 +52,20 @@ PROBE = """() => [...document.querySelectorAll('main img')].map((img, index) => 
       const g = c.getContext('2d'); g.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, 0, 0, img.naturalWidth, img.naturalHeight);
       const p = g.getImageData(2, 2, 1, 1).data;
       out.color = p[3] === 0 ? null : [p[0], p[1], p[2]];
-    } catch (e) {}
+    } catch (e) { out.tainted = img.currentSrc; }
   }
   return out;
 })"""
+
+
+# The same pixel of an image given as a data URI, which a canvas may always read.
+PIXEL = """async src => {
+  const img = new Image(); img.src = src; await img.decode();
+  const c = document.createElement('canvas'); c.width = c.height = 4;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, 4, 4);
+  const p = g.getImageData(2, 2, 1, 1).data;
+  return p[3] === 0 ? null : [p[0], p[1], p[2]];
+}"""
 
 
 # Brightness (0-1) of the box fills in Mermaid flowcharts.
@@ -66,9 +80,11 @@ OVERLAP = """() => {
   if (!button) return [];
   const b = button.getBoundingClientRect(), fixed = [button, button.parentElement]
     .some(e => ['fixed', 'sticky'].includes(getComputedStyle(e).position));
-  const reach = fixed ? document.documentElement.scrollHeight - innerHeight : 0;
+  // A fixed button stays put while the text scrolls up to `reach` pixels under it.
+  const reach = fixed ? Math.max(0, document.documentElement.scrollHeight - innerHeight) : 0;
+  const y = fixed ? scrollY : 0;
   const covered = r => r.width && r.height && r.left < b.right && r.right > b.left &&
-    r.bottom + scrollY - Math.max(0, reach) < b.bottom && r.top + scrollY > b.top;
+    r.top + y - reach < b.bottom && r.bottom + y > b.top;
   const out = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node; (node = walker.nextNode());) {
     const parent = node.parentElement;
@@ -84,6 +100,13 @@ OVERLAP = """() => {
 
 def _brightness(color) -> float:
     return (0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2]) / 255
+
+
+def _file_color(page, url: str):
+    """The pixel of a linked image: on a ``file://`` page it taints the canvas, so read the file."""
+    path = Path(url2pathname(urlsplit(url).path))
+    mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    return page.evaluate(PIXEL, f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}")
 
 
 def _expected_theme(appearance: str, mode: str) -> str:
@@ -118,7 +141,7 @@ def _set_theme(page, mode: str, errors: list[str]) -> bool:
     return _theme(page) == mode
 
 
-def _check_phone(page, mode: str, shots: Path, errors: list[str]) -> None:
+def _check_phone(page, mode: str, shots: Path, errors: list[str], warnings: list[str]) -> None:
     page.set_viewport_size({"width": 375, "height": 800})
     width = page.evaluate("document.documentElement.scrollWidth")
     if width > 375:
@@ -134,7 +157,9 @@ def _check_phone(page, mode: str, shots: Path, errors: list[str]) -> None:
         page.wait_for_function("() => { const i = document.querySelector('dialog[open] img');"
                                " return i && i.complete && i.naturalWidth > 0 }", timeout=5_000)
     except Exception:
-        errors.append(f"{mode}: tapping a figure does not open it enlarged")
+        # Only render_html.py's pages promise this; another builder's page may have no such view.
+        ours = page.evaluate("'appearance' in document.documentElement.dataset")
+        (errors if ours else warnings).append(f"{mode}: tapping a figure does not open it enlarged")
         return
     page.screenshot(path=shots / f"lightbox-{mode}.png")
     page.keyboard.press("Escape")
@@ -228,6 +253,9 @@ def check(report: Path, shots: Path, browser_path: str | None,
                     page.screenshot(path=shots / f"top-{mode}.png")
             images = page.evaluate(PROBE)
             shown = [image for image in images if image["visible"]]
+            for image in shown:
+                if image.get("tainted", "").startswith("file:"):
+                    image["color"] = _file_color(page, image["tainted"])
             themed = [image for image in shown if image["theme"]]
             if len(themed) != figures:
                 errors.append(f"{mode}: {len(themed)} of {figures} figures are visible")
@@ -251,7 +279,7 @@ def check(report: Path, shots: Path, browser_path: str | None,
             for number in range(elements.count()):
                 elements.nth(number).screenshot(path=shots / f"figure-{number + 1}-{mode}.png")
             page.screenshot(path=shots / f"page-{mode}.png", full_page=True)
-            _check_phone(page, mode, shots, errors)
+            _check_phone(page, mode, shots, errors, warnings)
             page.close()
         browser.close()
     return errors
