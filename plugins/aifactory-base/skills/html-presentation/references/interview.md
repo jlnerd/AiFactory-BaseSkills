@@ -12,7 +12,7 @@ asks to change the design. Use `AskUserQuestion` in Claude Code or `ask_question
    python3 <skill>/scripts/build.py <folder> --style black --single --out /tmp/sample-black
    ```
 
-   Presets in `assets/styles/`: **black** (default: pitch black, Apple-keynote feel), `journal`
+   Presets in `assets/styles/`: **black** (the default without a docs site: pitch black, Apple-keynote feel), `journal`
    (light, serif), `lab-bench` (dark, monospace headlines), `stage` (deep purple). Offer black, at
    least two others, and a variant matching the repository's own colours when it has them. Where
    there is a VitePress docs site, its colours are already the default: sample them with
