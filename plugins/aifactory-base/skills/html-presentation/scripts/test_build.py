@@ -155,6 +155,13 @@ class BuildTest(unittest.TestCase):
         self.assertIn('data-appearance="force-auto"', html)
         self.assertNotIn('id="theme"', html)
 
+    def test_docs_colors_keep_the_template_extra_colors(self):
+        self.edit_template(colors={"bg": "#111111", "warn": "#ff0000"})
+        self.docs_site()
+        html = self.page()
+        self.assertEqual(html.count("--warn:#ff0000"), 2)
+        self.assertNotIn("--bg:#111111", html)
+
     def test_style_docs_samples_before_a_template_exists(self):
         with self.assertRaisesRegex(build.DeckError, "docs site"):
             self.page(style="docs")

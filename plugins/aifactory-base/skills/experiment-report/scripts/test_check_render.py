@@ -75,5 +75,105 @@ class CheckRenderTest(unittest.TestCase):
         self.assertTrue(any("button covers" in e for e in errors), errors)
 
 
+@unittest.skipUnless(READY, "playwright and markdown-it-py are not installed")
+class PageBehaviourTest(unittest.TestCase):
+    """What a reader gets: the saved theme choice, the system theme and the enlarged figure."""
+
+    @classmethod
+    def setUpClass(cls):
+        from playwright.sync_api import sync_playwright
+
+        cls.playwright = sync_playwright().start()
+        cls.addClassCleanup(cls.playwright.stop)
+        cls.browser = check_render._launch(cls.playwright, os.environ.get("CHROMIUM_PATH"))
+        cls.addClassCleanup(cls.browser.close)
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        (self.root / ".git").mkdir()
+
+    def open(self, config=None, scheme="dark", saved=None):
+        if config is not None:
+            (self.root / "docs/.vitepress").mkdir(parents=True, exist_ok=True)
+            (self.root / "docs/.vitepress/config.ts").write_text(config)
+        pair = "".join(f'<img class="{mode}" alt="{mode}" src="data:image/png;base64,'
+                       f'{base64.b64encode(png(c)).decode()}">'
+                       for mode, c in (("light", (255, 255, 255)), ("dark", (0, 0, 0))))
+        linked = f'<a href="#x"><img alt="linked" src="data:image/png;base64,{base64.b64encode(png((9, 9, 9))).decode()}"></a>'
+        source = self.root / "page.html"
+        source.write_text(render_html.page(f"<p>{pair}</p><p>{linked}</p>", "T", self.root))
+        context = self.browser.new_context(color_scheme=scheme)
+        self.addCleanup(context.close)
+        if saved:
+            context.add_init_script(f"localStorage.setItem('vitepress-theme-appearance', '{saved}')")
+        page = context.new_page()
+        self.errors = []
+        page.on("pageerror", lambda e: self.errors.append(str(e)))
+        page.goto(source.as_uri())
+        return page
+
+    def theme(self, page):
+        return page.evaluate("document.documentElement.dataset.reportTheme")
+
+    def test_the_saved_docs_choice_beats_the_system_and_the_site(self):
+        self.assertEqual(self.theme(self.open("export default {}", "dark", saved="light")), "light")
+        self.assertEqual(self.theme(self.open("export default {appearance: 'dark'}", "light", saved="light")), "light")
+        self.assertEqual(self.theme(self.open("export default {appearance: 'dark'}", "light", saved="auto")), "light")
+        self.assertEqual(self.theme(self.open("export default {}", "light", saved="nonsense")), "light")
+
+    def test_forced_sites_ignore_the_saved_choice(self):
+        self.assertEqual(self.theme(self.open("export default {appearance: 'force-dark'}", "light", "light")), "dark")
+        self.assertEqual(self.theme(self.open("export default {appearance: false}", "dark", "dark")), "light")
+        self.assertEqual(self.theme(self.open("export default {appearance: 'force-auto'}", "light", "dark")), "light")
+
+    def test_the_button_saves_the_choice_only_on_docs_pages(self):
+        stored = "localStorage.getItem('vitepress-theme-appearance')"
+        page = self.open("export default {}", "light")
+        page.click("#theme")
+        self.assertEqual((self.theme(page), page.evaluate(stored)), ("dark", "dark"))
+        page.click("#theme")  # back to what the system shows
+        self.assertEqual((self.theme(page), page.evaluate(stored)), ("light", "auto"))
+
+    def test_a_page_without_docs_follows_the_system_until_told_otherwise(self):
+        page = self.open(scheme="light", saved="dark")  # the docs key is not ours to read here
+        self.assertEqual(self.theme(page), "light")
+        page.emulate_media(color_scheme="dark")
+        page.wait_for_function("document.documentElement.dataset.reportTheme === 'dark'")
+        page.click("#theme")
+        page.emulate_media(color_scheme="light")
+        page.emulate_media(color_scheme="dark")
+        self.assertEqual(self.theme(page), "light")
+        self.assertEqual(page.evaluate("localStorage.getItem('vitepress-theme-appearance')"), "dark")
+
+    def test_blocked_storage_still_switches(self):
+        page = self.open("export default {}", "light")
+        page.evaluate("Object.defineProperty(window, 'localStorage', {get() { throw new Error('blocked') }})")
+        page.click("#theme")
+        self.assertEqual(self.theme(page), "dark")
+        self.assertEqual(self.errors, [])
+
+    def test_figures_enlarge_by_keyboard_and_close_returning_focus(self):
+        page = self.open(scheme="dark")
+        figure = page.locator("main img.dark")
+        self.assertEqual(figure.get_attribute("role"), "button")
+        self.assertIsNone(page.locator("main a img").get_attribute("tabindex"))
+        for key in ("Enter", "Space"):
+            figure.focus()
+            page.keyboard.press(key)
+            self.assertEqual(page.locator("dialog[open] img").get_attribute("alt"), "dark", key)
+            page.evaluate("reportTheme.toggle()")  # the open figure follows the theme
+            self.assertEqual(page.locator("dialog[open] img").get_attribute("alt"), "light", key)
+            page.evaluate("reportTheme.toggle()")
+            page.keyboard.press("Escape")
+            page.wait_for_function("!document.querySelector('#zoom img')")
+            self.assertEqual(page.evaluate("document.activeElement.alt"), "dark", key)
+        figure.click()
+        page.click("#zoom .view")
+        self.assertEqual(page.locator("dialog[open]").count(), 0)
+        self.assertEqual(self.errors, [])
+
+
 if __name__ == "__main__":
     unittest.main()

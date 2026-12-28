@@ -2,6 +2,9 @@
 
 import contextlib
 import io
+import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -126,6 +129,34 @@ class DocsThemeTest(unittest.TestCase):
         for line, expected in cases.items():
             self.site(config=f"export default defineConfig({{\n  {line}\n}})")
             self.assertEqual(self.find().appearance, expected, line)
+
+    def test_config_without_a_theme_folder_is_the_default_theme(self):
+        self.write("docs/.vitepress/config.mjs", "export default {}")
+        self.assertEqual(self.find().light, LIGHT)
+
+    def test_command_line_prints_json_with_and_without_a_site(self):
+        def printed():
+            out = subprocess.run([sys.executable, docs_theme.__file__, str(self.root)],
+                                 capture_output=True, text=True, check=True)
+            return json.loads(out.stdout)
+
+        found = printed()
+        self.assertEqual((found["light"], found["source"]), (docs_theme.FALLBACK_LIGHT, None))
+        self.site()
+        found = printed()
+        self.assertEqual((found["light"], found["dark"], found["appearance"]), (LIGHT, DARK, "auto"))
+        self.assertTrue(found["source"].endswith("config.mts"))
+
+    def test_this_repository(self):
+        repo = Path(__file__).resolve().parents[5]
+        if not (repo / "docs/.vitepress").is_dir():
+            self.skipTest("not run from the plugin's repository")
+        with contextlib.redirect_stderr(io.StringIO()):
+            theme = docs_theme.find(Path(__file__).parent)
+        self.assertEqual(theme.light, {**LIGHT, "brand": "#92500a"})
+        self.assertEqual(theme.dark, {**DARK, "bg": "#000000", "soft": "#101013", "line": "#222228",
+                                      "brand": "#ffb454"})
+        self.assertEqual(theme.appearance, "auto")
 
 
 if __name__ == "__main__":

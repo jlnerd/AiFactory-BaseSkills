@@ -93,6 +93,9 @@ class PaperTest(unittest.TestCase):
             self.assertEqual(pages.paper_text(f"See {link}."), f"See {link}.")
         self.assertEqual(said("See [text][1].\n\n[1]: https://x"), ["See text."])
         self.assertIn("[1]: https://x", pages.paper_text("[1]: https://x"))
+        self.assertEqual(pages.paper_text("Shown [1][2]: it works [3][4], too [5–7][8]."),
+                         "Shown: it works, too.")
+        self.assertEqual(pages.paper_text("See [1][2](https://x)."), "See [1][2](https://x).")
 
 
 class PageTest(unittest.TestCase):
