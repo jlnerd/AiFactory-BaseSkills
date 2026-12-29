@@ -52,7 +52,7 @@ These follow Lipton and Steinhardt's four trends (see standards.md).
 ## Markdown and theming
 
 - One H1, numbered H2 sections, no skipped levels.
-- The podcast player and link sit directly under the H1 (see podcast.md).
+- The readout player and link sit directly under the H1 (see readout.md).
 - Captions start `**Figure N.**` or `**Table N.**`; refer to each from the text.
   Table captions go above, figure captions below.
 - Theme-aware figures use `<picture>` with a light `<source>`, a dark `<source>`

@@ -28,7 +28,7 @@ plan ─▶ implement ─▶ simplify ─▶ pull request
 2. Decision tickets are settled with you. UI looks are chosen from rendered mockups first.
 3. After your go, implement tickets run through the two issue skills.
 4. A QA pass checks the whole map, and loops until it passes.
-5. You get an HTML report with a podcast, and an HTML presentation.
+5. You get an HTML report with a spoken readout, and an HTML presentation.
 
 ## Keeping what was learned
 

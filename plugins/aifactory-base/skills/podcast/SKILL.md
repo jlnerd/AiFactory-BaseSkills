@@ -1,6 +1,6 @@
 ---
 name: podcast
-description: Make a podcast episode (MP3 with chapters and a transcript) from any context - Markdown or text files, a slide deck, PDF, Word document, web page, code repository, pull request, or just a topic or this conversation. Claude writes the two-host script and a bundled script voices it locally with Kokoro, with optional OpenAI or ElevenLabs voices. Use when the user says /podcast, "make a podcast", "turn this into a podcast or audio episode", "audio overview", "NotebookLM style", or wants to listen to a document instead of reading it.
+description: Make a podcast episode (MP3 with chapters and a transcript) from any context - Markdown or text files, a slide deck, PDF, Word document, web page, code repository, pull request, or just a topic or this conversation. Claude writes the two-host script and a bundled script voices it locally with Kokoro, with optional OpenAI or ElevenLabs voices. Use only when the user asks for it: /podcast, "make a podcast", "turn this into a podcast or audio episode", "audio overview", "NotebookLM style". Never add one to a paper, report or page unasked, and for listening to a document instead of reading it, use text-to-speech.
 argument-hint: "[files, folder, URL or topic] [length, audience, tone]"
 ---
 

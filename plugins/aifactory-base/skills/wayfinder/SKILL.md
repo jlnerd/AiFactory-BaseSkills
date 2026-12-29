@@ -1,6 +1,6 @@
 ---
 name: wayfinder
-description: Take an effort too big for one agent session from a loose idea to a verified result, as a shared map of prioritized tickets on GitHub. Charts a destination, resolves decision tickets (questioning, research, prototype, task), then runs implement tickets through run-multi-phase-issue, processes their follow-ups through run-single-phase-issue, loops whole-map QA until it passes, and always finishes with an HTML report (an experiment report when warranted) with a podcast, plus a narrated HTML presentation. Every ticket is delegated: sub-agents for decisions and QA (questions relayed to the user), a separate top-level session per implement ticket. Use only when the user asks for wayfinder, a map, or "wayfinding" an effort. Merges to the default branch without asking after the user's one go.
+description: Take an effort too big for one agent session from a loose idea to a verified result, as a shared map of prioritized tickets on GitHub. Charts a destination, resolves decision tickets (questioning, research, prototype, task), then runs implement tickets through run-multi-phase-issue, processes their follow-ups through run-single-phase-issue, loops whole-map QA until it passes, and always finishes with an HTML report (an experiment report when warranted) with a spoken readout, plus a narrated HTML presentation. Every ticket is delegated: sub-agents for decisions and QA (questions relayed to the user), a separate top-level session per implement ticket. Use only when the user asks for wayfinder, a map, or "wayfinding" an effort. Merges to the default branch without asking after the user's one go.
 argument-hint: "[loose idea | map issue number or URL] [owner/repo]"
 disable-model-invocation: true
 ---
@@ -8,7 +8,7 @@ disable-model-invocation: true
 <!-- Adapted from the `wayfinder` skill in https://github.com/mattpocock/skills
      (MIT, Copyright (c) 2026 Matt Pocock). See ../../NOTICE.md. -->
 
-A loose idea has arrived, too big for one session, and wrapped in fog: the way to the **destination** isn't visible yet. This skill charts the way as a **map** (one GitHub issue) with **tickets** as its child issues, then works the tickets in priority order until the destination is reached, verified, and reported: the last thing every map produces is an HTML report with a podcast and an HTML presentation (see "Report and present").
+A loose idea has arrived, too big for one session, and wrapped in fog: the way to the **destination** isn't visible yet. This skill charts the way as a **map** (one GitHub issue) with **tickets** as its child issues, then works the tickets in priority order until the destination is reached, verified, and reported: the last thing every map produces is an HTML report with a spoken readout and an HTML presentation (see "Report and present").
 
 Unlike upstream, this map **executes**: after charting and one explicit human **go**, it implements, follows up, and runs QA until the whole map passes. Because that merges to the default branch without asking, never start it on an effort you would not want shipped unattended.
 
@@ -35,7 +35,7 @@ For example `[wayfinder:questioning:42:P1] Decide the auth model`. The map's own
 | `task` | Either | Manual work that must happen before a decision can be made (provisioning access, moving data so its shape can be seen). Earns its place by unblocking a decision, never by delivering the destination. | A sub-agent where an agent can do it; otherwise a precise checklist relayed to the user. |
 | `implement` | AFK | A slice of the build. Its body names its runner: `Runner: run-multi-phase-issue` (planned work) or `Runner: run-single-phase-issue` (follow-ups, small QA fixes). | A **separate top-level session** that runs the named skill through to a merged pull request. |
 | `qa` | AFK | Whole-map verification, run once after everything else is closed. | A sub-agent that drives the real system. See "QA loop". |
-| `report` | AFK | The final step: the HTML report with its podcast, and the HTML presentation. One per map, blocked by `qa`. | A sub-agent; you dispatch any reviewers and deliver the files. See "Report and present". |
+| `report` | AFK | The final step: the HTML report with its readout, and the HTML presentation. One per map, blocked by `qa`. | A sub-agent; you dispatch any reviewers and deliver the files. See "Report and present". |
 
 HITL tickets only resolve through a live exchange: never answer your own questions or pick the winning prototype for the user. Refer to tickets by their **title** in narration and in the map's Decisions so far, never by a bare number; the link wraps the title.
 
@@ -156,13 +156,13 @@ The last step of **every** map, run after `qa` passes. It also runs when the use
 
 1. Claim the `report` ticket and dispatch a plain sub-agent with [references/report.md](references/report.md) quoted or linked by path, the map and every closed ticket, the merged pull requests and the QA comments. It makes, in this order:
    - **The report**, always HTML. Use [`experiment-report`](../experiment-report/SKILL.md) when the effort ran experiments, benchmarks, ablations or model comparisons, or its conclusion rests on measured results; otherwise the plain report in `references/report.md`.
-   - **The podcast**, always, made with [`podcast`](../podcast/SKILL.md) from the final report and playable at the top of it.
+   - **The readout**, always: the final report's own words read aloud with [`text-to-speech`](../text-to-speech/SKILL.md), playable at the top of it. Make a podcast only when the user asks for one.
    - **The presentation**, always, made with [`html-presentation`](../html-presentation/SKILL.md) from the same sources.
-2. **Review.** Sub-agents can't spawn sub-agents, so you dispatch the reviewers: `experiment-report`'s four for an experiment report, one fact-checker for a plain report. Send the findings to the same sub-agent with `SendMessage`; the podcast is recorded after the fixes.
+2. **Review.** Sub-agents can't spawn sub-agents, so you dispatch the reviewers: `experiment-report`'s four for an experiment report, one fact-checker for a plain report. Send the findings to the same sub-agent with `SendMessage`; the readout is recorded after the fixes.
 3. **Deliver** the report and the deck as `references/report.md` says: private by default, never published to a public site without the user's explicit yes.
 4. Post a resolution comment (links, report type and why, what could not be verified), close the ticket, add the final line to Decisions so far, close the map with a summary (what was built, how it was verified, tickets by outcome), and tell the user.
 
-The ticket is not done, and the map not closed, until the report, its podcast and the deck all exist and have been delivered. If one can't be made, deliver the others, post `**[wayfinder] Blocked**` saying which and why, and ask the user.
+The ticket is not done, and the map not closed, until the report, its readout and the deck all exist and have been delivered. If one can't be made, deliver the others, post `**[wayfinder] Blocked**` saying which and why, and ask the user.
 
 ## Stops
 

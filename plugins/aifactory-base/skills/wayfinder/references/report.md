@@ -13,7 +13,7 @@ them; where this file differs from them, this file wins.
 - No secrets, personal data or confidential material in the report, the audio or
   the deck. A cloud voice engine sends the script away: local engine unless the
   user asked.
-- Work in `wayfinder-report/<map>/` (report, podcast) and `presentations/<slug>/`
+- Work in `wayfinder-report/<map>/` (report, readout) and `presentations/<slug>/`
   (deck). **Don't commit them** unless the map's Notes or the user ask. The one
   exception is a new `.claude/presentation/template.json`, taken from the design
   ticket's resolution comment: commit it through a pull request.
@@ -51,14 +51,22 @@ Take its colours and light/dark setting from the repository's docs site:
 
 Open the rendered page in a browser in both modes and look at it.
 
-## Podcast
+## Readout
 
-Required. Follow
-[the report podcast settings](../../experiment-report/references/podcast.md), for
-either report type, with `wayfinder-report/<map>/podcast/` as its folder, 3 to 8
-minutes. Record it last, from the final text. That file's "not generated" line
-does not finish this step: unblock the cause (tools, network access), and if you
-still can't, say so to the orchestrator.
+Required: the report's own words read aloud, not a conversation about it.
+Follow [the report readout settings](../../experiment-report/references/readout.md)
+for either report type, with `wayfinder-report/<map>/` as the report folder.
+Record it last, from the final text. For the plain HTML report, pass the `.html`
+file to `tts.py` and add the player with its `player` command:
+
+```bash
+uv run <tts>/scripts/tts.py player wayfinder-report/<map>/index.html \
+    --src readout/report.mp3 --transcript readout/report.txt
+```
+
+That file's "not generated" line does not finish this step: unblock the cause
+(tools, network access), and if you still can't, say so to the orchestrator.
+Make a podcast only when the user asks for one.
 
 ## Presentation
 
@@ -80,7 +88,7 @@ Follow `html-presentation`, with these settings:
 The orchestrator does this.
 
 - **Where an Artifact tool or Antigravity artifact directory exists:** publish two private/user-facing pages, the report
-  (`index.html` with `episode.mp3` beside it at the path it links to) and the
+  (`index.html` with `readout/report.mp3` at the path it links to) and the
   single-file deck.
 - **Otherwise:** send the self-contained files (report with inlined audio, deck,
   MP3, transcript) and say to open the HTML in a browser.

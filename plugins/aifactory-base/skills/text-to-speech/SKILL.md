@@ -1,6 +1,6 @@
 ---
 name: text-to-speech
-description: Read any text aloud and put a player at the top of its page - Markdown, HTML, plain or pasted text, a PDF or Word document - keeping the wording, giving dialogue its characters' own voices, and explaining figures, tables, equations and code in plain speech. Use for "read this aloud", "text to speech", "add audio or a readout to this page". For a whole book use audiobook; for a two-host conversation use podcast.
+description: Read any text aloud and put a player at the top of its page - Markdown, HTML, plain or pasted text, a PDF or Word document - keeping the wording, giving dialogue its characters' own voices, and explaining figures, tables, equations and code in plain speech. The default for any audio of a document, page, report or paper. Use for "read this aloud", "text to speech", "add audio or a readout to this page", or listening instead of reading. For a whole book use audiobook; for a two-host conversation use podcast.
 argument-hint: "[files, folder, URL or text] [voice]"
 ---
 

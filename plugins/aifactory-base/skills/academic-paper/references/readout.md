@@ -1,7 +1,7 @@
 # The paper's readout
 
 Every paper, research reviews included, gets a spoken version: its own words read by one
-narrator, not a conversation about it. It is made with
+narrator, not a conversation about it: never a podcast unless the user asks for one. It is made with
 [`text-to-speech`](../../text-to-speech/SKILL.md). Make it after the last QA round, so it matches
 the final paper, and redo it whenever the paper changes.
 
