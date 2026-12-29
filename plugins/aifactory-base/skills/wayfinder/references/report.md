@@ -16,7 +16,8 @@ them; where this file differs from them, this file wins.
 - Work in `wayfinder-report/<map>/` (report, readout) and `presentations/<slug>/`
   (deck). **Don't commit them** unless the map's Notes or the user ask. The one
   exception is a new `.claude/presentation/template.json`, taken from the design
-  ticket's resolution comment: commit it through a pull request.
+  ticket's resolution comment: commit it through a pull request. A published paper's
+  deck is committed too (see Delivery).
 - The session is temporary, so a file is only safe once delivered.
 
 ## Which report
@@ -94,5 +95,8 @@ The orchestrator does this.
   MP3, transcript) and say to open the HTML in a browser.
 - Link both from the final map comment only if the links are private pages; a
   local path is no use there.
-- Publishing the deck or report to GitHub Pages needs the user's explicit yes.
+- Publishing the deck or report to GitHub Pages needs the user's explicit yes, with one
+  standing exception: the presentation of a paper on the site is always published with
+  it and linked at its top, as
+  [the paper presentation rule](../../academic-paper/references/presentation.md) says.
 - You can't hear the audio: say so, and name the words worth a listen.

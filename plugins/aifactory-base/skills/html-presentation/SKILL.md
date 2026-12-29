@@ -77,7 +77,9 @@ Needs `ffmpeg`, Node with Playwright and Chromium, and [uv](https://docs.astral.
 Give the user the deck and, if made, the MP4 and `.srt`. For a private page or a file to send,
 build with `--single`. Publishing to the repository's Pages site: follow
 [publishing.md](references/publishing.md). **A Pages site is usually public even when the
-repository is private**, so never set `publish.public_ok` without the user saying yes.
+repository is private**, so never set `publish.public_ok` without the user saying yes. The one
+standing exception is the presentation of a paper on that site: it is always published with the paper
+and linked at its top ([the rule](../academic-paper/references/presentation.md)).
 
 Report the arc, the length, what you could not verify, and that you cannot hear the narration:
 name the words worth a listen.

@@ -198,8 +198,8 @@ after. Keep wayfinder's stall guard too. Only the user can lower the bar.
 This replaces wayfinder's "Report and present" for the report and audio:
 `paper.html` is the report. The `report` ticket is blocked by the last `qa` round;
 run the readout ticket first, then `report`, which builds only the presentation
-(as [wayfinder's report brief](../wayfinder/references/report.md) says, never
-published). Close the map after it.
+(as [wayfinder's report brief](../wayfinder/references/report.md) says; where it
+goes is settled by "Presentation" below). Close the map after it.
 
 - **Readout:** every paper gets a spoken version of its own text, unless the user says not to.
   A paper never gets a podcast unless the user asks for one, even if a ticket or another skill does.
@@ -207,6 +207,9 @@ published). Close the map after it.
   `text-to-speech`, explain each figure, table and equation, and put the player under the title.
 - **Build** `paper.html` from a clean tree with `--link-audio` and run `check_render.py` on it
   again. The page plays `readout/paper.mp3` from beside it, so deliver the two together.
+- **Presentation:** follow [references/presentation.md](references/presentation.md).
+  A paper on the repository's Pages site always has its presentation published there
+  with it, and links to it at the top.
 - **PDF, only if asked:** `python3 <skill>/scripts/html_to_pdf.py paper/paper.html`.
   It is a reading copy. NeurIPS, ICML, ICLR and many journals require their own
   template, so before submitting to one, say so and offer a conversion ticket.

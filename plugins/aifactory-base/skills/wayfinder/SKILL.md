@@ -159,7 +159,7 @@ The last step of **every** map, run after `qa` passes. It also runs when the use
    - **The readout**, always: the final report's own words read aloud with [`text-to-speech`](../text-to-speech/SKILL.md), playable at the top of it. Make a podcast only when the user asks for one.
    - **The presentation**, always, made with [`html-presentation`](../html-presentation/SKILL.md) from the same sources.
 2. **Review.** Sub-agents can't spawn sub-agents, so you dispatch the reviewers: `experiment-report`'s four for an experiment report, one fact-checker for a plain report. Send the findings to the same sub-agent with `SendMessage`; the readout is recorded after the fixes.
-3. **Deliver** the report and the deck as `references/report.md` says: private by default, never published to a public site without the user's explicit yes.
+3. **Deliver** the report and the deck as `references/report.md` says: private by default, never published to a public site without the user's explicit yes. One standing exception: a paper on the Pages site always has its deck published with it and linked at its top ([the rule](../academic-paper/references/presentation.md)).
 4. Post a resolution comment (links, report type and why, what could not be verified), close the ticket, add the final line to Decisions so far, close the map with a summary (what was built, how it was verified, tickets by outcome), and tell the user.
 
 The ticket is not done, and the map not closed, until the report, its readout and the deck all exist and have been delivered. If one can't be made, deliver the others, post `**[wayfinder] Blocked**` saying which and why, and ask the user.
