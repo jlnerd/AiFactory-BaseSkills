@@ -1,6 +1,6 @@
 # {{Title: the finding or the question, not "Experiment 3"}}
 
-<!-- The podcast player and link go here, last (references/podcast.md). -->
+<!-- The readout player and link go here, last (references/readout.md). -->
 
 | Field | Value |
 |---|---|

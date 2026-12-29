@@ -4,7 +4,7 @@
     python3 check_report.py reports/<slug>/report.md [--draft | --final]
 
 Exit status 1 if there are errors. ``--draft`` turns unfilled placeholders into
-warnings. ``--final`` also requires the podcast (or a stated reason for none) at
+warnings. ``--final`` also requires the audio readout (or a stated reason for none) at
 the top. These checks catch omissions; they cannot judge whether the science is
 right. That is what the reviewer sub-agents are for.
 """
@@ -79,9 +79,9 @@ def check(path: Path, draft: bool = False, final: bool = False) -> tuple[list[st
     if audio:
         check_target(audio[1], audio.start())
         if f"]({audio[1]})" not in top:
-            errors.append("the podcast needs a Markdown link as well as the player (some viewers drop <audio>)")
-    elif not re.search(r"^\*\*Podcast:\*\* not generated \(.+\)", top, flags=re.M):
-        message = "no podcast player under the title (see references/podcast.md)"
+            errors.append("the audio needs a Markdown link as well as the player (some viewers drop <audio>)")
+    elif not re.search(r"^\*\*(?:Readout|Podcast):\*\* not generated \(.+\)", top, flags=re.M):
+        message = "no readout player under the title (see references/readout.md)"
         (errors if final else warnings).append(message)
 
     pictures = list(re.finditer(r"<picture>.*?</picture>", text, flags=re.S))
@@ -138,7 +138,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("report", type=Path)
     parser.add_argument("--draft", action="store_true", help="placeholders are warnings")
-    parser.add_argument("--final", action="store_true", help="require the podcast")
+    parser.add_argument("--final", action="store_true", help="require the readout")
     args = parser.parse_args()
     errors, warnings = check(args.report, args.draft, args.final)
     for message in errors:

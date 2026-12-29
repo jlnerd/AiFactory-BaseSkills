@@ -115,7 +115,7 @@ main experiments; ablations and robustness checks.
 - Every experiment gets an `experiment-report` in `experiments/`. Its
   four-reviewer step needs sub-agents, which the runner's own sub-agents cannot
   start: the ticket says the **session itself** dispatches the four reviewers
-  after the runner's implement phase. Skip the report's podcast here.
+  after the runner's implement phase. Skip the report's audio here.
 - At the freeze, post the commit SHA of `protocol.md` as a map comment. Log every
   test-set evaluation in `results/test-log.md`, appending only. After test results
   have been seen, a change to the method needs a fresh holdout or the user's
@@ -202,6 +202,7 @@ run the readout ticket first, then `report`, which builds only the presentation
 published). Close the map after it.
 
 - **Readout:** every paper gets a spoken version of its own text, unless the user says not to.
+  A paper never gets a podcast unless the user asks for one, even if a ticket or another skill does.
   Follow [references/readout.md](references/readout.md): record the final paper with
   `text-to-speech`, explain each figure, table and equation, and put the player under the title.
 - **Build** `paper.html` from a clean tree with `--link-audio` and run `check_render.py` on it
