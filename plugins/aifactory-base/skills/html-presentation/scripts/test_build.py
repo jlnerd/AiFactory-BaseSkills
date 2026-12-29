@@ -63,6 +63,11 @@ class BuildTest(unittest.TestCase):
         self.template(public_ok=True)
         self.assertEqual(self.run_build().parent, self.root / "docs/public/presentations/talk")
 
+    def test_paper_deck_is_published_without_opening_other_decks(self):
+        self.template()
+        self.assertEqual(self.run_build(paper=True).parent, self.root / "docs/public/presentations/talk")
+        self.assertEqual(self.run_build().parent, self.deck / "dist")
+
     def test_folder_and_single_file_media(self):
         self.template()
         page = self.run_build()

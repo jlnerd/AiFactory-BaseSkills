@@ -100,10 +100,12 @@ def data_uri(path: Path) -> str:
     return f"data:{kind};base64,{base64.b64encode(path.read_bytes()).decode()}"
 
 
-def output_dir(deck_dir: Path, template: dict, root: Path | None, out: Path | None) -> Path:
+def output_dir(deck_dir: Path, template: dict, root: Path | None, out: Path | None,
+               paper: bool = False) -> Path:
     """Pick the output folder, refusing a docs/ folder until publishing is allowed."""
     publish = template.get("publish", {})
-    allowed = publish.get("public_ok") is True
+    # A published paper's deck is always published with it; that opens no other deck.
+    allowed = paper or publish.get("public_ok") is True
     if out is None:
         if allowed and root:
             out = root / publish.get("path", "docs/presentations") / deck_dir.name
@@ -225,7 +227,7 @@ def render(meta: dict, slides: list[dict], template: dict, audio: list[dict | No
 
 
 def build(deck_dir: Path, style: str | None = None, out: Path | None = None,
-          single: bool = False) -> Path:
+          single: bool = False, paper: bool = False) -> Path:
     deck_dir = deck_dir.resolve()
     meta, slides = parse((deck_dir / "deck.html").read_text("utf-8"))
     template, root = find_template(deck_dir)
@@ -240,7 +242,7 @@ def build(deck_dir: Path, style: str | None = None, out: Path | None = None,
         template = {**(template or {}), **{k: preset[k] for k in ("colors", "fonts", "headline")}}
     if template is None:
         raise DeckError(f"no {TEMPLATE} in this repository: run the first-time interview")
-    out = output_dir(deck_dir, template, root, out)
+    out = output_dir(deck_dir, template, root, out, paper)
     engine, voice, pronounce = voice_settings(template, meta)
     index = deck_dir / "narration/narration.json"
     spoken = json.loads(index.read_text("utf-8")) if index.is_file() else {}
@@ -290,10 +292,12 @@ def main() -> int:
     parser.add_argument("deck", type=Path, help="folder holding deck.html")
     parser.add_argument("--style", choices=["docs", *sorted(p.stem for p in (ASSETS / "styles").glob("*.json"))])
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--paper", action="store_true",
+                        help="the deck of a paper on the Pages site: publish it without publish.public_ok")
     parser.add_argument("--single", action="store_true", help="embed all media in one file")
     args = parser.parse_args()
     try:
-        print(build(args.deck, args.style, args.out, args.single))
+        print(build(args.deck, args.style, args.out, args.single, args.paper))
     except (DeckError, OSError, json.JSONDecodeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

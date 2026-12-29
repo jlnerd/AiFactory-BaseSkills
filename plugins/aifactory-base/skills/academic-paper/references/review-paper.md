@@ -121,6 +121,8 @@ and mark the old entry superseded rather than leaving two answers.
   their text. Tell any other project thread that links to them.
 - Add a log section to the fact-check file: what was reviewed, how many errors,
   what was reversed, what is still unverified, and what was not written.
+- A paper that has a presentation publishes it too and links to it at the top
+  ([presentation.md](presentation.md)).
 - Record each paper's readout ([readout.md](readout.md)). A figure is explained in the notes, never
   read as SVG labels. Long papers take about half their running time to record; say how long it
   will be, record in batches, and publish the text first.

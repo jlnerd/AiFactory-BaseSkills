@@ -8,6 +8,9 @@
   for secrets, personal data and unpublished material.
 - Publish only when the user says yes. Record it as `publish.public_ok: true` in the template.
   `build.py` refuses to write under `docs/` without it.
+- **A published paper's presentation needs no further yes:** it is always published with the
+  paper and linked at its top. Build it with `--paper` and follow
+  [the paper presentation rule](../../academic-paper/references/presentation.md).
 
 ## Where it goes
 
