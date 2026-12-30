@@ -17,15 +17,18 @@ from pathlib import Path
 from speech import PLAYER, Cast, ScriptError, body, sha, words
 
 VISUAL = ("figure", "image", "table", "code", "equation")
+EXPLAINABLE = (*VISUAL, "references")
+REFERENCES_MODES = ("skip", "summary", "read")
 MARK = "\x00"
 QUOTED = re.compile(r"“[^”]*\w[^”]*”|\"[^\"]*\w[^\"]*\"")
 
 
 @dataclass
 class Block:
-    kind: str  # heading, text, or one of VISUAL
-    text: str  # what the page says; for a visual block, what to read if it has no note
-    raw: str = ""  # a visual block's source, shown to whoever writes its note
+    kind: str  # heading, text, references, or one of VISUAL
+    text: str  # what the page says; for a visual or references block, what to read if it has no note
+    raw: str = ""  # a visual/references block's source, shown to whoever writes its note
+    level: int = 0  # heading level 1..6 for heading blocks
 
     @property
     def id(self) -> str:
@@ -66,11 +69,85 @@ REGIONS = [
 ]
 
 
+# --- references sections -----------------------------------------------------------
+
+REFERENCES_TITLE = (
+    r"(?:\d+\.?[ \t]+)?(?:"
+    r"(?:References|Bibliography|Works Cited|How to Cite)"
+    r"(?:[ \t]+(?:and|&)[ \t]+(?:Notes|Sources|Further Reading|Citations|Links))?"
+    r"|Sources"
+    r")"
+)
+REFERENCES_HEADING = re.compile(
+    rf"^{REFERENCES_TITLE}(?:[ \t]*[({{\[].*|[ \t]*:.*)?[ \t]*$",
+    re.I,
+)
+BACK_MATTER = re.compile(
+    rf"^(#{{1,6}})[ \t]+{REFERENCES_TITLE}(?:[ \t]*[({{\[].*|[ \t]*:.*)?[ \t]*(?:\n.*?)?"
+    r"(?=^(?!\1#)#{1,6}[ \t]|\Z)",
+    re.S | re.M | re.I,
+)
+
+
+def _heading_label(text: str) -> str:
+    label = re.sub(r"[ \t]*\{[#.][^}\n]*\}[ \t]*$", "", text)
+    label = re.sub(r"<[^>]+>|[*_`]", "", label).strip()
+    return label
+
+
+def is_references_heading(text: str) -> bool:
+    """True when a heading starts a References, Bibliography, Works Cited, How to Cite or Sources section."""
+    return bool(REFERENCES_HEADING.match(_heading_label(text)))
+
+
+def strip_references(markdown: str) -> str:
+    """Remove reference sections from Markdown while leaving fenced code blocks untouched."""
+    masked = re.sub(r"^[ \t]*(```|~~~)[^\n]*\n.*?^[ \t]*\1[ \t]*$",
+                    lambda m: m.group().replace("#", "\x02"), markdown, flags=re.S | re.M)
+    stripped = BACK_MATTER.sub("", masked)
+    return stripped.replace("\x02", "#")
+
+
+def filter_references(found: list[Block], mode: str = "skip") -> list[Block]:
+    """Handle references sections according to `mode`: 'skip', 'summary', or 'read'."""
+    if mode == "read":
+        return found
+    if mode not in ("skip", "summary"):
+        raise ValueError(f"unknown references mode: {mode!r} (expected one of {REFERENCES_MODES})")
+    out: list[Block] = []
+    i = 0
+    while i < len(found):
+        block = found[i]
+        if block.kind == "heading" and is_references_heading(block.text):
+            cut_level = block.level or 6
+            section = [block]
+            i += 1
+            while i < len(found):
+                nxt = found[i]
+                if nxt.kind == "heading" and (nxt.level or 6) <= cut_level:
+                    break
+                section.append(nxt)
+                i += 1
+            if mode == "summary":
+                label = _heading_label(block.text).rstrip(":. ")
+                entries = sum(1 for b in section[1:] if b.kind != "heading")
+                if entries == 1:
+                    fallback = f"This document includes a {label} section with 1 entry, skipped here for listening."
+                elif entries > 1:
+                    fallback = f"This document includes a {label} section with {entries} entries, skipped here for listening."
+                else:
+                    fallback = f"This document includes a {label} section, skipped here for listening."
+                raw = "\n".join((b.raw or b.text).strip() for b in section if (b.raw or b.text).strip())
+                out.append(Block("references", fallback, raw))
+            continue
+        out.append(block)
+        i += 1
+    return out
+
+
 # --- papers ------------------------------------------------------------------------
 
 FURNITURE = re.compile(r"^<div class=\"(?:paper-meta|podcast|readout)\">.*?^</div>[ \t]*$", re.S | re.M)
-BACK_MATTER = re.compile(r"^(#{1,6})[ \t]+(?:\d+\.?[ \t]+)?(?:References|Bibliography|How to Cite)\b"
-                         r"[^\n]*\n.*?(?=^(?!\1#)#{1,6}[ \t]|\Z)", re.S | re.M | re.I)
 _MARK_NUMBERS = r"\[\d+(?:[ \t]*[,–-][ \t]*\d+)*\]"
 # A citation mark, or a run of them ([1][2]); one followed by ( : or [ is a Markdown link.
 NUMBERED = re.compile(rf"[ \t]?(?:(?:{_MARK_NUMBERS}){{2,}}(?![(\[])|{_MARK_NUMBERS}(?![(:\[]))")
@@ -88,18 +165,19 @@ def _maths(match: re.Match) -> str:
     return " ".join(re.sub(r"[{}\\]", "", text.replace("^", " to the ").replace("_", " ")).split())
 
 
-def paper_text(text: str) -> str:
-    """A paper as it is read aloud: no byline block, citation marks or reference list."""
+def paper_text(text: str, strip_references_section: bool = True) -> str:
+    """A paper as it is read aloud: no byline block, citation marks, or (optionally) reference list."""
     text = FURNITURE.sub("", text.replace("\r\n", "\n"))
     text = re.sub(r"^:::+[ \t]*\w+[ \t]+Abstract[ \t]*$", "## Abstract", text, flags=re.M | re.I)
-    text = BACK_MATTER.sub("", text)
+    if strip_references_section:
+        text = strip_references(text)
     text = CITEKEY.sub("", NUMBERED.sub("", text))
     text = re.sub(r"[ \t]*\{[#.][^}\n]*\}[ \t]*$", "", text, flags=re.M)
     return re.sub(r"(?<![$\\\w])\$(?![\s$])([^$\n]+?)(?<![\s\\])\$(?![\w$])", _maths, text)
 
 
-def markdown_blocks(text: str, paper: bool = False) -> list[Block]:
-    text = paper_text(body(text)) if paper else body(text)
+def markdown_blocks(text: str, paper: bool = False, references: str = "skip") -> list[Block]:
+    text = paper_text(body(text), strip_references_section=False) if paper else body(text)
     held_regions: list[Block] = []
 
     def hold(kind):
@@ -118,7 +196,7 @@ def markdown_blocks(text: str, paper: bool = False) -> list[Block]:
     for line in [*text.splitlines(), ""]:
         stripped = re.sub(r"^\s*> ?", "", line)
         item = re.match(r"\s*(?:[-*+]|\d+\.) (.*)", stripped)
-        heading = re.match(r"#{1,6} (.*)", stripped)
+        heading = re.match(r"(#{1,6}) (.*)", stripped)
         row = stripped.startswith("|")
         region = re.fullmatch(rf"{MARK}(\d+){MARK}", stripped.strip())
         skip = stripped.startswith(":::") or re.fullmatch(r"\s*\[\^?[^\]]+\]:.*", stripped)
@@ -134,7 +212,7 @@ def markdown_blocks(text: str, paper: bool = False) -> list[Block]:
         if region:
             found.append(held_regions[int(region[1])])
         elif heading:
-            found.append(Block("heading", heading[1]))
+            found.append(Block("heading", heading[2], level=len(heading[1])))
         elif row:
             table.append(stripped)
         elif item:
@@ -143,7 +221,7 @@ def markdown_blocks(text: str, paper: bool = False) -> list[Block]:
             if not held:
                 kind = "text"
             held.append(stripped.strip())
-    return found
+    return filter_references(found, references)
 
 
 # --- reading HTML and plain text ---------------------------------------------------
@@ -164,10 +242,10 @@ class _Html(HTMLParser):
         self.stack: list[str] = []  # open SKIP or WHOLE elements
         self.raw: list[str] = []
 
-    def flush(self, kind: str = "text") -> None:
+    def flush(self, kind: str = "text", level: int = 0) -> None:
         text = " ".join("".join(self.words).split())
         if text:
-            self.blocks.append(Block(kind, text))
+            self.blocks.append(Block(kind, text, level=level))
         self.words = []
 
     def handle_starttag(self, tag, attrs):
@@ -197,8 +275,8 @@ class _Html(HTMLParser):
                 if not self.stack and tag in self.WHOLE:
                     self.blocks.append(Block(self.WHOLE[tag], "", "".join(self.raw)))
             return
-        if re.fullmatch(r"h[1-6]", tag):
-            self.flush("heading")
+        if heading := re.fullmatch(r"h([1-6])", tag):
+            self.flush("heading", level=int(heading[1]))
         elif tag in self.BREAKS:
             self.flush()
 
@@ -206,7 +284,7 @@ class _Html(HTMLParser):
         (self.raw if self.stack else self.words).append(data)
 
 
-def html_blocks(text: str) -> list[Block]:
+def html_blocks(text: str, references: str = "skip") -> list[Block]:
     text = PLAYER.sub("", text.replace("\r\n", "\n"))
     main = re.search(r"<(main|article)\b[^>]*>.*</\1>", text, re.S)
     if main:
@@ -217,18 +295,18 @@ def html_blocks(text: str) -> list[Block]:
     parser.feed(text)
     parser.close()
     parser.flush()
-    return parser.blocks
+    return filter_references(parser.blocks, references)
 
 
-def blocks(path: Path, paper: bool = False) -> list[Block]:
+def blocks(path: Path, paper: bool = False, references: str = "skip") -> list[Block]:
     text = path.read_text("utf-8")
     suffix = path.suffix.lower()
     if suffix in (".html", ".htm"):
-        return html_blocks(text)
+        return html_blocks(text, references)
     if suffix == ".txt":
         return [Block("text", " ".join(p.split())) for p in re.split(r"\n\s*\n", body(text))
                 if p.strip()]
-    return markdown_blocks(text, paper)
+    return markdown_blocks(text, paper, references)
 
 
 # --- words as a voice should say them ----------------------------------------------
@@ -281,19 +359,23 @@ def _lines(note: str, cast: Cast) -> list[tuple[str, str]]:
 
 
 def narrate(path: Path, cast: Cast, notes: dict[str, str] | None = None, *, source: str = "",
-            clean=speakable, dialogue: bool | None = None, paper: bool = False) -> Narration:
+            clean=speakable, dialogue: bool | None = None, paper: bool = False,
+            references: str = "skip") -> Narration:
     """The narration script for a page, plus whatever the notes don't cover yet.
 
     `clean` turns a block's text into spoken words; a repository with its own reading rules passes
     its own. `dialogue` asks who speaks every quoted line; by default it does when the cast has
-    characters. `paper` leaves out a paper's byline block, citation marks and reference list.
+    characters. `paper` leaves out a paper's byline block and citation marks. `references`
+    controls how References / Bibliography / Works Cited / How to Cite / Sources sections are
+    handled: 'skip' (default), 'summary' (pending high-level note with a brief fallback), or
+    'read' (read verbatim).
     A block still lacking a note is read with its fallback: a table row by row, a figure
     not at all.
     """
     notes = notes or {}
     if dialogue is None:
         dialogue = len({v.voice for v in cast.voices.values()}) > 1
-    found = blocks(path, paper)
+    found = blocks(path, paper, references)
     heading = next((b for b in found if b.kind == "heading"), None)
     front = re.match(r"---\n(?:.*\n)*?title: *(.+?) *\n(?:.*\n)*?---\n",
                      path.read_text("utf-8"))
@@ -304,7 +386,7 @@ def narrate(path: Path, cast: Cast, notes: dict[str, str] | None = None, *, sour
 
     for block in found:
         note = notes.get(block.id)
-        if block.kind in VISUAL:
+        if block.kind in EXPLAINABLE:
             if note is None:
                 out.pending.append((block, "explain"))
                 for part in filter(None, block.text.split("\x01")):
@@ -346,8 +428,12 @@ def describe(pending: list[tuple[Block, str]]) -> str:
         source = (block.raw or block.text).strip()
         if len(source) > 1500:
             source = source[:1500] + " ..."
-        ask = (f"{block.kind}: say what it shows in two or three sentences" if need == "explain"
-               else "dialogue: copy the exact words, one `Speaker: words` line per speaker")
+        if block.kind == "references":
+            ask = "references: highlight the main types of sources in one or two sentences, without reading citations aloud"
+        elif need == "explain":
+            ask = f"{block.kind}: say what it shows in two or three sentences"
+        else:
+            ask = "dialogue: copy the exact words, one `Speaker: words` line per speaker"
         out.append(f"# {ask}\n" + "".join(f"#   {x}\n" for x in source.splitlines())
                    + f"{block.id}: |\n  \n")
     return "\n".join(out)

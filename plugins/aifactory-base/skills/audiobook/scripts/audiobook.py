@@ -58,10 +58,11 @@ def load(book: Book, path: Path, cast: Cast) -> tuple[Script, str]:
     return script, body(source.read_text("utf-8"))
 
 
-def draft(book: Book, chapter: Path, cast: Cast) -> Path:
+def draft(book: Book, chapter: Path, cast: Cast, references: str = "skip") -> Path:
     """Write a chapter's narration script from its text and the notes for it."""
     notes = book.audio / "notes" / chapter.with_suffix(".yml").name
-    made = pages.narrate(chapter, cast, pages.load_notes(notes), source=chapter.as_posix())
+    made = pages.narrate(chapter, cast, pages.load_notes(notes), source=chapter.as_posix(),
+                         references=references)
     if made.pending:
         raise ScriptError(f"{chapter} needs your words. Add these to {notes}:\n\n"
                           + pages.describe(made.pending))
@@ -74,7 +75,9 @@ def draft(book: Book, chapter: Path, cast: Cast) -> Path:
 
 def check(book: Book, path: Path, cast: Cast) -> tuple[Script, str]:
     script, text = load(book, path, cast)
-    share = kept(text, script)
+    has_refs = any(pages.is_references_heading(s) for s in script.sections)
+    compared = text if has_refs else pages.strip_references(text)
+    share = kept(compared, script)
     speakers = sorted({t.speaker for t in script.turns})
     count = sum(len(t.text.split()) for t in script.turns)
     print(f"{path.name}: {count} words, about {count / podcast.WPM:.0f} min, "
@@ -197,7 +200,12 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("check", "render"):
         sub.add_parser(name).add_argument("script", type=Path)
-    sub.add_parser("draft").add_argument("chapter", type=Path)
+    draft_cmd = sub.add_parser("draft")
+    draft_cmd.add_argument("chapter", type=Path)
+    draft_cmd.add_argument("--references", choices=pages.REFERENCES_MODES, default="skip",
+                           help="how to handle References / Bibliography / Works Cited / How to "
+                                "Cite / Sources sections: skip (default), summary (ask for a "
+                                "high-level highlight in notes), or read verbatim")
     status = sub.add_parser("status")
     status.add_argument("--recordings", type=Path,
                         help="check these recordings, such as a published audio/ folder, "
@@ -221,7 +229,7 @@ def main(argv: list[str] | None = None) -> int:
         book = Book(Path.cwd(), args.chapters, args.audio)
         cast = load_cast(book.audio / "cast.yml")
         if args.command == "draft":
-            draft(book, args.chapter, cast)
+            draft(book, args.chapter, cast, args.references)
         elif args.command == "check":
             check(book, args.script, cast)
         elif args.command == "render":

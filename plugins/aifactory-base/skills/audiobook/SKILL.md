@@ -63,8 +63,11 @@ a real person's voice.
    uv run <skill>/scripts/audiobook.py draft chapters/01-door.md
    ```
 
-   The words come from the chapter. When it has dialogue, figures or tables, the command first lists
-   the notes it needs in `audio/notes/01-door.yml`; write them as
+   The words come from the chapter. `References`, `Bibliography`, `Works Cited`, `How to Cite` and
+   `Sources` sections are skipped by default; pass `--references summary` to highlight them in one
+   or two sentences via `audio/notes/`, or `--references read` only if asked. When the chapter has
+   dialogue, figures, tables or a summarized references section, the command first lists the notes
+   it needs in `audio/notes/01-door.yml`; write them as
    [text-to-speech](../text-to-speech/SKILL.md) step 2 says, then run it again. Use the book's own
    notes on names. The result is `audio/scripts/01-door.md`:
 

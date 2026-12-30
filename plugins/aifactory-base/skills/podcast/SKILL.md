@@ -53,6 +53,9 @@ Make it a conversation, not two people reading a document in turns:
 - Explain jargon once, use analogies, and end on what the listener can now do or decide.
 - Write for the ear: round numbers, say "about a third", spell out symbols and units, never read
   code, tables or URLs aloud. Use `pronounce` for names and acronyms a voice would mangle.
+- Skip `References`, `Bibliography`, `Works Cited`, `How to Cite` and `Sources` sections, or
+  highlight them at a high level in a sentence or two (what kinds of sources the piece draws on).
+  Never read citation lists, author rosters or publication details aloud.
 
 Every claim must come from the sources. No invented anecdotes, quotes, numbers or personal
 experiences for the hosts. If the sources are unsure or disagree, the hosts say so. Reread the
