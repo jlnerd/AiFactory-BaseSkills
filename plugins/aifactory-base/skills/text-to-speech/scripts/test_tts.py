@@ -105,6 +105,97 @@ class PaperTest(unittest.TestCase):
         self.assertEqual(pages.paper_text("See [1][2](https://x)."), "See [1][2](https://x).")
 
 
+class ReferencesTest(unittest.TestCase):
+    DOC = """# Guide
+
+Intro text.
+
+## Sources of error
+
+Sensor drift matters.
+
+## References
+
+1. First source.
+2. Second source.
+
+### Primary
+
+3. Archival letter.
+
+## Appendix
+
+Keep this.
+"""
+
+    def test_skip_is_default_and_preserves_prose_headings(self):
+        found = pages.markdown_blocks(self.DOC)
+        said = [pages.speakable(b.text) for b in found]
+        self.assertEqual(said, [
+            "Guide.", "Intro text.",
+            "Sources of error.", "Sensor drift matters.",
+            "Appendix.", "Keep this.",
+        ])
+
+    def test_common_reference_headings_and_code_blocks(self):
+        for title in ("References", "5. Bibliography", "Works Cited", "How to Cite",
+                      "Sources", "References and Notes", "References & Further Reading",
+                      "References {#sec:refs}"):
+            doc = f"# T\n\nBody.\n\n## {title}\n\nItem one.\n\n## Next\n\nAfter.\n"
+            said = [pages.speakable(b.text) for b in pages.markdown_blocks(doc)]
+            self.assertEqual(said, ["T.", "Body.", "Next.", "After."], title)
+        code_doc = "# T\n\n```markdown\n## References\n\n1. A.\n```\n\nAfter.\n"
+        self.assertEqual([b.kind for b in pages.markdown_blocks(code_doc)],
+                         ["heading", "code", "text"])
+        self.assertIn("## References", pages.strip_references(code_doc))
+
+    def test_read_mode_keeps_references(self):
+        found = pages.markdown_blocks(self.DOC, references="read")
+        said = [pages.speakable(b.text) for b in found]
+        self.assertIn("References.", said)
+        self.assertIn("First source.", said)
+        self.assertIn("Archival letter.", said)
+
+    def test_summary_mode_creates_pending_block_and_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "guide.md"
+            page.write_text(self.DOC, "utf-8")
+            cast = tts.cast_for(Path(tmp) / "audio")
+            made = pages.narrate(page, cast, references="summary")
+            self.assertEqual([b.kind for b, _ in made.pending], ["references"])
+            self.assertIn("3 entries, skipped here for listening.", made.script)
+            self.assertNotIn("First source.", made.script)
+            self.assertIn("Keep this.", made.script)
+            prompt = pages.describe(made.pending)
+            self.assertIn("references: highlight the main types of sources", prompt)
+            block_id = made.pending[0][0].id
+            made = pages.narrate(page, cast, {block_id: "Draws on three primary and secondary sources."},
+                                 references="summary")
+            self.assertEqual(made.pending, [])
+            self.assertIn("Narrator: Draws on three primary and secondary sources.", made.script)
+
+    def test_paper_mode_respects_references_summary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "paper.md"
+            page.write_text(PAPER, "utf-8")
+            cast = tts.cast_for(Path(tmp) / "audio")
+            made = pages.narrate(page, cast, paper=True, references="summary")
+            self.assertEqual([b.kind for b, _ in made.pending], ["image", "references"])
+            self.assertIn("1 entry, skipped here for listening.", made.script)
+            self.assertIn("Appendix.", made.script)
+
+    def test_html_references_skip_and_summary(self):
+        html = ("<html><body><h1>Title</h1><p>Body.</p>"
+                "<h2>References</h2><ol><li>Ref one.</li><li>Ref two.</li></ol>"
+                "<h2>Appendix</h2><p>End.</p></body></html>")
+        self.assertEqual([b.text for b in pages.html_blocks(html)],
+                         ["Title", "Body.", "Appendix", "End."])
+        summary = pages.html_blocks(html, references="summary")
+        self.assertEqual([b.kind for b in summary], ["heading", "text", "references", "heading", "text"])
+        self.assertIn("2 entries", summary[2].text)
+
+
+
 class PageTest(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

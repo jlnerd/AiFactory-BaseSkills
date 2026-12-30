@@ -87,12 +87,20 @@ Text with no page behind it gets the MP3 and transcript, sent to the user.
 Give the length, which voices read what, and the names worth checking by ear, since you can't hear
 it.
 
+## References
+
+`References`, `Bibliography`, `Works Cited`, `How to Cite` and `Sources` sections are **skipped by
+default** so listeners don't sit through raw citations. Pass `--references summary` before the
+command to add a one- or two-sentence high-level highlight in `audio/notes/<page path>.yml` (or read
+a short count fallback with `--skip-pending`). Pass `--references read` only if the user explicitly
+asks to read citations verbatim.
+
 ## Papers
 
 Add `--paper` before the command for a white paper or an academic paper (every command, `status`
 too). It reads the abstract under its own heading and leaves out the byline block
-(`<div class="paper-meta">`), citation marks (`[3]`, `[@key]`) and the References and How to Cite
-sections. Inline math is read as words; check it with `show`.
+(`<div class="paper-meta">`) and citation marks (`[3]`, `[@key]`). Reference sections follow
+`--references` (skipped by default). Inline math is read as words; check it with `show`.
 
 ## Other reading rules
 

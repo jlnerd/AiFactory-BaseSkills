@@ -53,9 +53,10 @@ def notes_path(audio: Path, page: Path) -> Path:
 
 
 def build(page: Path, audio: Path, cast: speech.Cast, dialogue: bool | None,
-          paper: bool = False) -> pages.Narration:
+          paper: bool = False, references: str = "skip") -> pages.Narration:
     return pages.narrate(page, cast, pages.load_notes(notes_path(audio, page)),
-                         source=relative(page).as_posix(), dialogue=dialogue, paper=paper)
+                         source=relative(page).as_posix(), dialogue=dialogue, paper=paper,
+                         references=references)
 
 
 def facts(page: Path, made: pages.Narration, cast: speech.Cast) -> tuple[speech.Script, dict]:
@@ -78,9 +79,10 @@ def pending(page: Path, audio: Path, made: pages.Narration) -> str:
 
 
 def render(page: Path, audio: Path, cast: speech.Cast, dialogue: bool | None = None,
-           skip_pending: bool = False, synth=None, paper: bool = False) -> Path:
+           skip_pending: bool = False, synth=None, paper: bool = False,
+           references: str = "skip") -> Path:
     speech.need_ffmpeg()
-    made = build(page, audio, cast, dialogue, paper)
+    made = build(page, audio, cast, dialogue, paper, references)
     if made.pending and not skip_pending:
         raise ScriptError(pending(page, audio, made))
     script, current = facts(page, made, cast)
@@ -106,12 +108,13 @@ def render(page: Path, audio: Path, cast: speech.Cast, dialogue: bool | None = N
 
 
 def problem(page: Path, audio: Path, cast: speech.Cast, folder: Path,
-            dialogue: bool | None = None, paper: bool = False) -> str:
+            dialogue: bool | None = None, paper: bool = False,
+            references: str = "skip") -> str:
     """Why the page's recording can't be published as it is, or ""."""
     old = known(folder, page)
     if not old:
         return "not recorded"
-    made = build(page, audio, cast, dialogue, paper)
+    made = build(page, audio, cast, dialogue, paper, references)
     _, current = facts(page, made, cast)
     for key, why in [("text_sha256", "the page changed"),
                      ("cast_sha256", "the cast changed"),
@@ -135,8 +138,11 @@ def main(argv: list[str] | None = None) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--audio", type=Path, default=Path("audio"))
     parser.add_argument("--paper", action="store_true",
-                        help="a white or academic paper: skip the byline block, citation marks and "
-                             "reference list")
+                        help="a white or academic paper: skip the byline block and citation marks")
+    parser.add_argument("--references", choices=pages.REFERENCES_MODES, default="skip",
+                        help="how to handle References / Bibliography / Works Cited / How to Cite "
+                             "/ Sources sections: skip (default), summary (ask for a high-level "
+                             "highlight in notes), or read verbatim")
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("pending", "show", "render", "status"):
         command = sub.add_parser(name)
@@ -166,19 +172,21 @@ def main(argv: list[str] | None = None) -> int:
         failed = 0
         for page in args.pages:
             if args.command == "show":
-                print(build(page, args.audio, cast, args.dialogue, args.paper).script)
+                print(build(page, args.audio, cast, args.dialogue, args.paper,
+                            args.references).script)
             elif args.command == "pending":
-                made = build(page, args.audio, cast, args.dialogue, args.paper)
+                made = build(page, args.audio, cast, args.dialogue, args.paper, args.references)
                 failed += bool(made.pending)
                 print(pending(page, args.audio, made) if made.pending else f"{page}: nothing pending")
             elif args.command == "status":
                 why = problem(page, args.audio, cast, args.recordings or args.audio / "out",
-                              args.dialogue, args.paper)
+                              args.dialogue, args.paper, args.references)
                 failed += bool(why)
                 print(f"{page}: {why or 'ready'}")
             else:
                 ignore_output(args.audio)
-                render(page, args.audio, cast, args.dialogue, args.skip_pending, paper=args.paper)
+                render(page, args.audio, cast, args.dialogue, args.skip_pending, paper=args.paper,
+                       references=args.references)
         return int(failed > 0)
     except (ScriptError, OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"error: {error}", file=sys.stderr)

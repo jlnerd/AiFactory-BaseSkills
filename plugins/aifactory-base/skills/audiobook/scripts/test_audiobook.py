@@ -178,6 +178,34 @@ class AudiobookTest(unittest.TestCase):
         script = audiobook.parse(target.read_text(), cast)
         self.assertEqual([t.text for t in script.turns], ["The End.", "They went home."])
 
+    def test_draft_skips_references_and_check_ignores_them(self):
+        self.write("chapters/03-refs.md",
+                   "# Chapter Three\n\nThey reached the shore.\n\n"
+                   "## References\n\n1. Long citation alpha beta gamma delta epsilon.\n"
+                   "2. Another citation zeta eta theta iota kappa.\n")
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(self.book)
+        cast = self.cast()
+        target = audiobook.draft(self.paths, Path("chapters/03-refs.md"), cast)
+        script = audiobook.parse(target.read_text(), cast)
+        self.assertEqual([t.text for t in script.turns], ["Chapter Three.", "They reached the shore."])
+        checked, text = audiobook.check(self.paths, target, cast)
+        self.assertEqual(audiobook.kept(audiobook.pages.strip_references(text), checked), 1.0)
+
+    def test_draft_references_summary_and_read(self):
+        self.write("chapters/04-refs.md",
+                   "# Chapter Four\n\nSummary text.\n\n"
+                   "## Bibliography\n\n1. Source one.\n2. Source two.\n")
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(self.book)
+        cast = self.cast()
+        with self.assertRaisesRegex(podcast.ScriptError, "references: highlight"):
+            audiobook.draft(self.paths, Path("chapters/04-refs.md"), cast, references="summary")
+        target = audiobook.draft(self.paths, Path("chapters/04-refs.md"), cast, references="read")
+        script = audiobook.parse(target.read_text(), cast)
+        self.assertIn("Bibliography.", [t.text for t in script.turns])
+        self.assertIn("Source one.", [t.text for t in script.turns])
+
     def test_title_page_comes_first_in_status(self):
         self.write("back-cover.md", "# The Door\n\nWho is there?\n")
         cast = audiobook.load_cast(self.book / "audio/cast.yml")
