@@ -23,6 +23,12 @@ research for a book, product or decision. Split the material into papers that
 each ask one question. A good paper title names the question and the period, not
 the topic. A single paper is 4,000 to 6,000 words; past about 7,000, split it.
 
+By default, run a research-review paper through a **wayfinder map** (GitHub
+tickets, delegation, and go gate). Always ask the user first
+(`AskUserQuestion` in Claude Code or `ask_question` in Antigravity) so they can
+opt out of the map and run directly under one brief with writer and independent
+reviewer sub-agents.
+
 ## The brief
 
 Write one shared brief file before launching anyone, and point every writer at
