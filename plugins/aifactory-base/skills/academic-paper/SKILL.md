@@ -44,8 +44,10 @@ from producing a false paper ([references/integrity.md](references/integrity.md)
   instead of sections 3 and 5. It keeps the rules above, the research rounds, the
   writing method and an independent review, drops the protocol and experiments,
   and writes into the host repository's own layout (often a docs site) rather
-  than the folder below. It does not need a wayfinder map unless the user asks
-  for one; a batch of papers is run as waves of agents under one brief.
+  than the folder below. **By default it uses a wayfinder map; always ask the
+  user (`AskUserQuestion` in Claude Code or `ask_question` in Antigravity)
+  before starting so they can opt out of the map and run directly as waves of
+  agents (including fresh independent reviewers) under one brief.**
 
 ## The paper folder
 
