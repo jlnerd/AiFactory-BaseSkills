@@ -6,9 +6,9 @@ Find this useful? [Sponsor my work](https://github.com/sponsors/jlnerd) to suppo
 
 Core [Claude Code](https://code.claude.com) skills for running an **AI software factory**, where Claude agents take work from idea to shipped code.
 
-This repository is a Claude Code **plugin marketplace**. It currently publishes one plugin, `aifactory-base`, which will hold the base skills that every factory project shares.
+This repository is a Claude Code **plugin marketplace**. It currently publishes one plugin, `aifactory-base`, which holds the base skills that every factory project shares.
 
-> **Status:** early. The marketplace and plugin are in place, and the first skills, `new-work`, `plan-through-questioning`, `big-plan`, `run-multi-phase-issue`, `run-single-phase-issue`, `performance-review-and-fix`, `integrate-learnings`, `wayfinder`, `podcast`, `text-to-speech`, `audiobook`, `experiment-report`, `academic-paper` and `html-presentation`, have been added.
+Included skills: `new-work`, `plan-through-questioning`, `big-plan`, `run-multi-phase-issue`, `run-single-phase-issue`, `performance-review-and-fix`, `integrate-learnings`, `wayfinder`, `podcast`, `text-to-speech`, `audiobook`, `experiment-report`, `academic-paper`, and `html-presentation`.
 
 **Docs:** <https://jlnerd.github.io/AiFactory-BaseSkills/>
 
