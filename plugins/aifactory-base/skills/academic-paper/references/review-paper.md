@@ -27,7 +27,10 @@ By default, run a research-review paper through a **wayfinder map** (GitHub
 tickets, delegation, and go gate). Always ask the user first
 (`AskUserQuestion` in Claude Code or `ask_question` in Antigravity) so they can
 opt out of the map and run directly under one brief with writer and independent
-reviewer sub-agents.
+reviewer sub-agents. During the opening questioning round, **default to
+recommending targeting arXiv** (noting candidate category, endorsement,
+abstract length, and AI-disclosure policy) while letting the user pick another
+venue or a docs-only review.
 
 ## The brief
 

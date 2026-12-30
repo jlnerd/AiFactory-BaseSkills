@@ -34,3 +34,32 @@ working estimate, not a rule of any venue).
 
 Have the user confirm a journal's limits and AI policy before writing. Journals
 also want a cover letter and data deposition; ask what the user will provide.
+
+## arXiv (read 2026-12-30)
+
+Default recommended target venue in questioning rounds (re-read live pages at
+charting, since policies evolve).
+
+- **Formats:** `(La)TeX` preferred over `PDF` or `HTML` (default TeX Live 2025:
+  `biblatex 3.20`, `Biber 2.20`, `.bbl` format 3.3 only; use
+  `\includegraphics[alt={...}]{...}` for LaTeXML HTML). Metadata abstract cap:
+  **1,920 characters, ASCII only**. Images >34 MP warn (from Feb 2026).
+- **Reviews & categories:** Check category-specific policies before
+  cross-listing. Effective Oct 31, 2025, arXiv **CS** (including `cs.IT`)
+  requires review/survey and position papers to have completed peer review at a
+  journal or conference (`blog.arxiv.org/2025/10/31/...`). `q-bio` (`q-bio.MN`,
+  `q-bio.OT`, `q-bio.CB`) has no blanket ban as of 2026-12-30, though original
+  synthesis is required and arXiv warns other categories may tighten similarly.
+- **Endorsement:** Effective Jan 21, 2026
+  (`blog.arxiv.org/2026/01/21/...`), institutional email alone no longer
+  qualifies new authors. Unaffiliated authors can list `"Independent"` /
+  `Independent Researcher` and need a personal 6-character endorsement code from
+  an established endorser in the target domain.
+- **Generative AI policy:** (`info.arxiv.org/help/moderation/index.html`,
+  `prep.html`) Authors must report significant use of text-to-text generative AI
+  consistent with methodology standards; AI tools cannot be authors, and human
+  authors take full responsibility for all contents. Surface any conflict with a
+  repository's no-AI-callouts rule during the questioning round.
+- **Licenses:** `CC BY 4.0`, `CC BY-SA 4.0`, `CC BY-NC-SA 4.0`,
+  `CC BY-NC-ND 4.0`, `arXiv.org non-exclusive 1.0`, or `CC0` (metadata is `CC0 1.0`).
+
