@@ -72,8 +72,12 @@ Follow wayfinder's "Chart the map", with these changes. The first
 `plan-through-questioning` round must settle:
 
 - the research question, the contribution hoped for, and what would falsify it;
-- the venue and deadline; **read the venue's current instructions now** (start
-  from [references/venues.md](references/venues.md), which goes stale);
+- the venue and deadline — **default to recommending targeting arXiv** (as the
+  recommended option in the questioning round, noting candidate category,
+  endorsement status, abstract limit, and AI-disclosure policy, while offering
+  other venues or docs-only as alternatives); **read the venue's current
+  instructions now** (start from [references/venues.md](references/venues.md),
+  which goes stale);
 - where compute runs and its cost cap, which data may be used and its licence;
 - who the authors are, and what the user already has (code, results, drafts);
 - **the bar for done**: by default the exit bar in section 5.
