@@ -126,6 +126,12 @@ and mark the old entry superseded rather than leaving two answers.
 - Put papers where the host repository keeps its pages, update its indexes, README
   and layout rules, run its build and link check, open the pull request, merge,
   publish, and open the live page.
+- **Check math rendering in the built HTML** before publishing: on VitePress
+  sites, install `markdown-it-mathjax3` and set `markdown: { math: true }` in
+  `.vitepress/config.mts`. Scan rendered body text (excluding `<script>`,
+  `<style>`, `<mjx-container>`, and `<code>`) for stray `$` characters or
+  MathJax error nodes (`mjx-merror` / `data-mjx-error`), and inspect at least
+  one math-heavy prose section in light, dark, and `390px` mobile views.
 - Old addresses that disappear get redirect pages to the paper that now holds
   their text. Tell any other project thread that links to them.
 - Add a log section to the fact-check file: what was reviewed, how many errors,
@@ -149,3 +155,4 @@ and mark the old entry superseded rather than leaving two answers.
 | Bulk edit erased drafts | Back up first; read before write; check sizes |
 | Overlaid zoom button clipped map scale bars and mobile titles | Put `Enlarge` in the caption row outside the SVG frame (`assets/ResearchFigure.vue`) |
 | Dense map/timeline labels collided at `390px` | Inspect desktop, dark mode, lightbox, and `390px` mobile before shipping ([visuals.md](visuals.md)) |
+| Inline `$...$` LaTeX rendered literally on a VitePress site | Enable `markdown-it-mathjax3` + `markdown: { math: true }`, scan built HTML outside `<mjx-container>` for stray `$` / error nodes, and inspect rendered prose |
