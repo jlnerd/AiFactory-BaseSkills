@@ -39,7 +39,11 @@ that decision and, once done, what changed. Experiments requested by reviewers a
 additions to the protocol: record them there as post hoc before running them.
 
 Every round, check the fixes did not break something: rerun all checkers and
-reread the abstract against the current results.
+reread the abstract against the current results. On built HTML pages, verify
+that prose—not only figures—renders properly: confirm math engines are enabled
+(e.g., VitePress `markdown-it-mathjax3` + `markdown: { math: true }`), scan
+visible text outside `<mjx-container>`/`<code>` for stray `$` or MathJax error
+nodes, and visually inspect a math-heavy section.
 
 A reproducer that cannot run something (cost, hardware, restricted data) says so.
 That part is then "not reproduced", which the user must accept before the paper
