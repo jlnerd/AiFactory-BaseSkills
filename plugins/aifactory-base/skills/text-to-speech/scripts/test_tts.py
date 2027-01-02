@@ -336,11 +336,63 @@ class SpokenNormalizationTest(unittest.TestCase):
         self.assertEqual(speech.spoken("Shift of 1 nm vs 1.0 nm."),
                          "Shift of 1 nanometer vs 1.0 nanometers.")
         self.assertEqual(speech.spoken("400–550 nm band at ~1.3 mW"),
-                         "400–550 nanometers band at approximately 1.3 milliwatts")
+                         "400 to 550 nanometers band at approximately 1.3 milliwatts")
         self.assertEqual(speech.spoken("550nm, 10 µm, 2.5 GHz, 25 °C, -3.5 dB"),
                          "550 nanometers, 10 micrometers, 2.5 gigahertz, 25 degrees Celsius, "
                          "-3.5 decibels")
         self.assertEqual(speech.spoken("Loss is 10 cm⁻¹."), "Loss is 10 inverse centimeters.")
+
+    @needs_yaml
+    def test_composable_si_units_powers_and_ratios(self):
+        self.assertEqual(
+            speech.spoken("5 pJ, 10 nF, 2 µT, 1 mK, 10^18 cm⁻³"),
+            "5 picojoules, 10 nanofarads, 2 microteslas, 1 millikelvin, "
+            "10 to the 18 per cubic centimeter",
+        )
+        self.assertEqual(
+            speech.spoken("2 mA/cm² and 1 kW/cm² and 3 dB/cm and 5 W/K"),
+            "2 milliamps per square centimeter and 1 kilowatt per square centimeter "
+            "and 3 decibels per centimeter and 5 watts per kelvin",
+        )
+        self.assertEqual(
+            speech.spoken("1 ps/nm and 2 MV/cm and 1 nm/°C"),
+            "1 picosecond per nanometer and 2 megavolts per centimeter "
+            "and 1 nanometer per degree Celsius",
+        )
+        # Bare ambiguous single-letter units should not be clobbered.
+        self.assertEqual(speech.spoken("Table 1 A and $50K"), "Table 1 A and $50K")
+
+    @needs_yaml
+    def test_scientific_notation_operators_refs_and_doping(self):
+        self.assertEqual(
+            speech.spoken("1.5×10⁻¹⁸ and 10⁻³ and 2e-6"),
+            "1.5 times 10 to the minus 18 and 10 to the minus 3 and 2 times 10 to the minus 6",
+        )
+        self.assertEqual(
+            speech.spoken("±0.5, ≤10, ≥2, ≪1, ≫5, 2×2, 2x2"),
+            "plus or minus 0.5, at most 10, at least 2, much less than 1, much greater than 5, "
+            "2 by 2, 2 by 2",
+        )
+        self.assertEqual(
+            speech.spoken("See §3.2, Fig. 1, and Figs. 2."),
+            "See section 3.2, Figure 1, and Figures 2.",
+        )
+        self.assertEqual(
+            speech.spoken("n-GaN on p-DBR and i-InP"),
+            "n G A N on p D B R and i I N P",
+        )
+
+    @needs_yaml
+    def test_vowelless_acronym_heuristic(self):
+        self.assertEqual(
+            speech.spoken("PWM, DSPs, LPCVD, and PCBs"),
+            "P W M, D S Ps, L P C V D, and P C Bs",
+        )
+        # Words with vowels or Y, and abbreviations like ST/DR, stay untouched.
+        self.assertEqual(
+            speech.spoken("CMOS, FPGA, and BY DRY ST"),
+            "CMOS, FPGA, and BY DRY ST",
+        )
 
     @needs_yaml
     def test_shared_acronym_index_and_case_sensitivity(self):
@@ -383,6 +435,41 @@ class SpokenNormalizationTest(unittest.TestCase):
                 tts.main(["--audio", str(Path(tmp) / "audio"), "show", "--spoken", str(page)])
             self.assertIn("3 nitride laser lasts approximately 1.3 years at 550 nanometers.",
                           spoken_out.getvalue())
+
+    @needs_yaml
+    def test_audit_reports_unaddressed_tokens_and_strict_mode(self):
+        import io
+        from contextlib import redirect_stdout
+
+        with tempfile.TemporaryDirectory() as tmp:
+            clean_page = Path(tmp) / "clean.md"
+            clean_page.write_text("# Optics\n\nA VCSEL lasts ~1.3 years at 550 nm with PWM.\n",
+                                  "utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = tts.main(["--audio", str(Path(tmp) / "audio"), "audit", "--strict",
+                               str(clean_page)])
+            self.assertEqual(rc, 0)
+            self.assertIn("nothing flagged", out.getvalue())
+
+            noisy_page = Path(tmp) / "noisy.md"
+            noisy_page.write_text(
+                "# Draft\n\nCMOS uses AlGaInP at 50 Torr with δ loss.\n", "utf-8"
+            )
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = tts.main(["--audio", str(Path(tmp) / "audio"), "audit", str(noisy_page)])
+            self.assertEqual(rc, 0)
+            text = out.getvalue()
+            self.assertIn("CMOS", text)
+            self.assertIn("AlGaInP", text)
+            self.assertIn("50 Torr", text)
+            self.assertIn("δ", text)
+
+            with redirect_stdout(io.StringIO()):
+                rc_strict = tts.main(["--audio", str(Path(tmp) / "audio"), "audit", "--strict",
+                                      str(noisy_page)])
+            self.assertEqual(rc_strict, 1)
 
 
 if __name__ == "__main__":

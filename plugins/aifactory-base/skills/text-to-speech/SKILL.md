@@ -49,22 +49,27 @@ Without `audio/cast.yml`, one narrator reads. For characters, follow the cast st
 labels. Quotes from real people in an article stay with the narrator, and never imitate a real
 person's voice.
 
-Audio-only normalization runs automatically before synthesis (transcripts keep the original text):
+Audio-only normalization runs automatically before synthesis (transcripts keep the original text),
+in this precedence order:
 
-- Approximation marks before numbers: `~1.3 years` -> `approximately 1.3 years`, `≈10` -> `approximately 10`.
-- Roman-numeral compounds: `III-Nitride` -> `3 nitride`, `III-V` -> `3 5`, `II-VI` -> `2 6`.
-- Units after numbers: `550 nm` -> `550 nanometers`, `1 nm` -> `1 nanometer`, `10 µm` -> `10 micrometers`.
-- Shared acronym and term readings in `scripts/pronunciations.yml`.
+1. **`audio/cast.yml` `pronounce:`** — repo-specific overrides (always win).
+2. **`scripts/pronunciations.yml`** — shared curated acronym/material exceptions and non-SI units (`Å`, `dB`, `dBm`, `°C`, `°F`, `kb`, `Mb`, `Gbp`).
+3. **Composable grammars** in `scripts/speech.py`:
+   - SI prefix × base units, exponents, and ratios: `550 nm` → `550 nanometers`, `1 nm` → `1 nanometer`, `10 µm` → `10 micrometers`, `5 pJ` → `5 picojoules`, `10 cm⁻¹` → `10 inverse centimeters`, `2 mA/cm²` → `2 milliamps per square centimeter`, `400–550 nm` → `400 to 550 nanometers`.
+   - Scientific notation, operators, and refs: `~1.3 years` / `≈10` → `approximately …`, `≤`/`≥`/`±`/`≪`/`≫`, `2×2` → `2 by 2`, `1.5×10⁻¹⁸` / `1e-6`, `§3.2` → `section 3.2`, `Fig. 1` → `Figure 1`.
+   - Roman-numeral compounds and doping prefixes: `III-Nitride` → `3 nitride`, `III-V` → `3 5`, `II-VI` → `2 6`, `n-GaN` → `n G A N`, `p-DBR` → `p D B R`.
+4. **Heuristic initialisms** — unknown vowel-less all-caps acronyms (2–6 letters, optional plural `s`) are spelled out automatically (`PWM` → `P W M`, `DSPs` → `D S Ps`).
 
-Add `pronounce: { Name: how to say it }` in `audio/cast.yml` for repo-specific names or acronyms;
-entries there always override the shared index and built-in rules. Add broadly reusable acronyms and
-units directly to `scripts/pronunciations.yml`.
+Add `pronounce: { Name: how to say it }` in `audio/cast.yml` for repo-specific overrides, or add
+broadly reusable exceptions to `scripts/pronunciations.yml`. Run `audit` before rendering to catch
+any remaining acronyms, mixed-case tokens, symbols, or unknown units.
 
 ## 4. Record
 
 ```bash
 uv run <skill>/scripts/tts.py show   docs/guide.md            # read this over once (transcript text)
 uv run <skill>/scripts/tts.py show   docs/guide.md --spoken   # preview normalized text sent to TTS
+uv run <skill>/scripts/tts.py audit  docs/guide.md            # flag unknown acronyms, symbols, units
 uv run <skill>/scripts/tts.py render docs/guide.md
 uv run <skill>/scripts/tts.py status docs/*.md                # what is missing or out of date
 ```
