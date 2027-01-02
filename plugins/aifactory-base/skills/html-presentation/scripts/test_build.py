@@ -281,6 +281,15 @@ class DetailedModeTest(unittest.TestCase):
         self.assertIn("fig-wrap", warnings[0])
         self.assertEqual(build.check_slide_markup(good, deck_css), [])
 
+    def test_fullscreen_fallback_is_rendered(self):
+        deck_html = '<section class="t-title"><h1>Hi</h1><aside class="notes">Hello.</aside></section>'
+        (self.deck / "deck.html").write_text(deck_html)
+        with contextlib.redirect_stderr(io.StringIO()):
+            out_html = build.build(self.deck, paper=True).read_text()
+        self.assertIn('.deckbox.is-fs', out_html)
+        self.assertIn('setPseudoFs(true)', out_html)
+        self.assertIn('webkitRequestFullscreen', out_html)
+
 
 if __name__ == "__main__":
     unittest.main()
