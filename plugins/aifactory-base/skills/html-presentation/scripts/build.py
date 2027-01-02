@@ -30,7 +30,7 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 TEMPLATE = Path(".claude/presentation/template.json")
 SECTION = re.compile(r"<section\b([^>]*)>(.*?)</section>", re.S)
 NOTES = re.compile(r'<aside\b[^>]*class="notes"[^>]*>(.*?)</aside>', re.S)
-MEDIA = re.compile(r'\b(src|data-clip|poster)="(media/[^"]+)"')
+MEDIA = re.compile(r'\b(src|data-clip|poster)="((?:media/|\.\./)[^"]+)"')
 FONTS = {
     "inter": "'Inter',-apple-system,system-ui,sans-serif",
     "sans": "system-ui,-apple-system,'Segoe UI',sans-serif",
@@ -38,6 +38,11 @@ FONTS = {
     "mono": "'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace",
 }
 ARCS = ("claim-and-proof", "reveal", "answer-first", "live-problem")
+DEFAULT_SKIP_SECTIONS = ("References", "Bibliography", "Works Cited", "How to Cite", "Sources")
+ABBREVS = re.compile(
+    r"\b(?:e\.g|i\.e|et al|Fig|Figs|Eq|Eqs|Sec|Secs|Ref|Refs|Tab|vs|cf|approx|Dr|Prof|Ph\.D|Jr|Sr|St|No|Vol)\.$",
+    re.I,
+)
 
 
 class DeckError(Exception):
@@ -48,31 +53,248 @@ def text_of(fragment: str) -> str:
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", fragment)).split())
 
 
-def parse(source: str) -> tuple[dict, list[dict]]:
-    """Return the deck metadata and its slides."""
+def split_sentences(text: str) -> list[str]:
+    """Split prose into sentences while preserving decimals and common abbreviations."""
+    parts = re.split(r"(?<=[.!?])\s+", text.strip())
+    out: list[str] = []
+    for part in parts:
+        if not part:
+            continue
+        if out and ABBREVS.search(out[-1]):
+            out[-1] = f"{out[-1]} {part}"
+        else:
+            out.append(part)
+    return out
+
+
+def _unquote(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+        return value[1:-1]
+    return value
+
+
+def parse_cast_yaml(text: str) -> dict:
+    """Parse the subset of cast.yml used by audiobook/text-to-speech (stdlib only)."""
+    result: dict = {"pronounce": {}}
+    section = None
+    for raw in text.splitlines():
+        line = raw.split(" #", 1)[0].rstrip()
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip())
+        if indent == 0:
+            section = None
+            if ":" not in stripped:
+                continue
+            key, val = stripped.split(":", 1)
+            key, val = key.strip(), val.strip()
+            if key == "engine" and val:
+                result["engine"] = _unquote(val)
+            elif key == "narrator":
+                if val.startswith("{") and val.endswith("}"):
+                    for pair in val[1:-1].split(","):
+                        if ":" in pair:
+                            pk, pv = pair.split(":", 1)
+                            if pk.strip() == "voice":
+                                result["voice"] = _unquote(pv)
+                else:
+                    section = "narrator"
+            elif key == "pronounce":
+                section = "pronounce"
+        elif section == "narrator" and ":" in stripped:
+            pk, pv = stripped.split(":", 1)
+            if pk.strip() == "voice":
+                result["voice"] = _unquote(pv)
+        elif section == "pronounce" and ":" in stripped:
+            pk, pv = stripped.split(":", 1)
+            pk = _unquote(pk)
+            pv = _unquote(pv)
+            if pk:
+                result["pronounce"][pk] = pv
+    return result
+
+
+def load_cast(deck_dir: Path | None, meta: dict) -> dict:
+    """Load an optional cast.yml referenced from deck metadata."""
+    ref = meta.get("cast")
+    if not ref or deck_dir is None:
+        return {}
+    path = (deck_dir / ref).resolve()
+    if not path.is_file():
+        raise DeckError(f"missing cast file: {ref}")
+    return parse_cast_yaml(path.read_text("utf-8"))
+
+
+def _clean_spoken_markdown(text: str) -> str:
+    """Convert a Markdown prose block into clean spoken text."""
+    # Remove HTML wrapper blocks like <div class="paper-meta">...</div>
+    text = re.sub(r"<div\b[^>]*>.*?</div>", " ", text, flags=re.S | re.I)
+    text = re.sub(r"<figure\b[^>]*>.*?</figure>", " ", text, flags=re.S | re.I)
+    text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
+    # Remove Markdown image embeds and table rows
+    kept = []
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("![") or (s.startswith("|") and s.endswith("|")):
+            continue
+        if re.fullmatch(r"[-*_]{3,}", s):
+            continue
+        kept.append(line)
+    text = "\n".join(kept)
+    # Strip Pandoc-style citations like [@foo; @bar] and standalone @citekey
+    text = re.sub(r"\s*\[@[^\]]+\]", "", text)
+    text = re.sub(r"(?<!\w)@[A-Za-z0-9:_-]+", "", text)
+    # Markdown links [label](url) -> label
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    # Unwrap simple LaTeX text wrappers and math delimiters
+    text = re.sub(r"\\(?:text|mathrm|mathit|mathbf)\{([^{}]*)\}", r"\1", text)
+    text = re.sub(r"\\(?:,|;|!|quad)", " ", text)
+    text = re.sub(r"\\sim\b", "approximately ", text)
+    text = re.sub(r"\\times\b", " times ", text)
+    text = re.sub(r"\\ge\b", "at least ", text)
+    text = re.sub(r"\\le\b", "at most ", text)
+    text = re.sub(r"\\to\b", " to ", text)
+    text = re.sub(r"\\mu\b", "micro", text)
+    text = re.sub(r"\$([^$]+)\$", r"\1", text)
+    # Strip remaining HTML tags and Markdown emphasis/list markers
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"^\s*(?:[-*+]|\d+\.)\s+", "", text, flags=re.M)
+    text = re.sub(r"[`*_]{1,3}", "", text)
+    text = html.unescape(text)
+    return " ".join(text.split())
+
+
+def _section_key(heading: str) -> str:
+    """Extract a stable short key from a Markdown heading (e.g. '2.1', '3A', 'Abstract')."""
+    clean = re.sub(r"\s*\$[^$]*\$", "", heading).strip()
+    m = re.match(r"^(\d+(?:\.\d+)*[A-Za-z]?)\b", clean)
+    return m.group(1) if m else clean
+
+
+def parse_transcript(text: str) -> list[dict]:
+    """Split a Markdown transcript/paper into ordered sections with cleaned spoken text."""
+    text = re.sub(r"^---\s*\n.*?\n---\s*\n", "", text, count=1, flags=re.S)
+    matches = list(re.finditer(r"^(#{1,6})\s+(.+?)\s*$", text, flags=re.M))
+    if not matches:
+        spoken = _clean_spoken_markdown(text)
+        return [{"level": 1, "heading": "Document", "key": "Document",
+                 "text": spoken, "words": len(spoken.split())}] if spoken else []
+    sections = []
+    for idx, m in enumerate(matches):
+        start = m.end()
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(text)
+        heading = _clean_spoken_markdown(m.group(2))
+        spoken = _clean_spoken_markdown(text[start:end])
+        sections.append({
+            "level": len(m.group(1)),
+            "heading": heading,
+            "key": _section_key(m.group(2)),
+            "text": spoken,
+            "words": len(spoken.split()),
+        })
+    return sections
+
+
+def _match_section(selector: str, sections: list[dict]) -> dict | None:
+    sel = html.unescape(selector).strip()
+    if not sel:
+        return None
+    low = sel.lower()
+    for sec in sections:
+        if sec["key"].lower() == low or sec["heading"].lower() == low:
+            return sec
+    for sec in sections:
+        if low in sec["heading"].lower():
+            return sec
+    return None
+
+
+def _is_skipped(section: dict, skip_names: tuple[str, ...]) -> bool:
+    h = section["heading"].lower()
+    k = section["key"].lower()
+    return any(s.lower() in (h, k) or h.startswith(s.lower()) for s in skip_names)
+
+
+def coverage_report(sections: list[dict], used_keys: list[str],
+                    skip_names: tuple[str, ...] = DEFAULT_SKIP_SECTIONS) -> dict:
+    """Compute section and word coverage against a canonical source transcript."""
+    eligible = [s for s in sections if s["words"] > 0 and not _is_skipped(s, skip_names)]
+    counts: dict[str, int] = {}
+    for k in used_keys:
+        counts[k] = counts.get(k, 0) + 1
+    covered = [s for s in eligible if s["key"] in counts]
+    unmapped = [s for s in eligible if s["key"] not in counts]
+    duplicates = [k for k, c in counts.items() if c > 1]
+    total_words = sum(s["words"] for s in eligible)
+    covered_words = sum(s["words"] for s in covered)
+    pct = (100.0 * covered_words / total_words) if total_words else 100.0
+    return {
+        "eligible_sections": len(eligible),
+        "covered_sections": len(covered),
+        "total_words": total_words,
+        "covered_words": covered_words,
+        "word_pct": round(pct, 1),
+        "unmapped": [f"{s['key']} ({s['heading']})" for s in unmapped],
+        "duplicates": duplicates,
+    }
+
+
+def parse(source: str, deck_dir: Path | None = None) -> tuple[dict, list[dict], dict | None]:
+    """Return the deck metadata, its slides, and an optional transcript coverage report."""
     source = re.sub(r"<!--.*?-->", "", source, flags=re.S)
     found = re.search(r'<script[^>]*id="deck-meta"[^>]*>(.*?)</script>', source, re.S)
     meta = json.loads(found.group(1)) if found else {}
+    transcript_sections: list[dict] = []
+    if meta.get("source"):
+        if deck_dir is None:
+            raise DeckError("deck-meta 'source' requires a deck_dir")
+        src_path = (deck_dir / meta["source"]).resolve()
+        if not src_path.is_file():
+            raise DeckError(f"missing source transcript: {meta['source']}")
+        transcript_sections = parse_transcript(src_path.read_text("utf-8"))
     slides = []
+    used_keys: list[str] = []
     for number, (attrs, body) in enumerate(SECTION.findall(source), 1):
         if "<section" in body:
             raise DeckError(f"slide {number}: sections cannot be nested")
-        notes = NOTES.search(body)
-        say = text_of(notes.group(1)) if notes else ""
-        if not say:
-            raise DeckError(f"slide {number}: no presenter notes (<aside class=\"notes\">)")
         attr = dict(re.findall(r'([\w-]+)="([^"]*)"', attrs))
+        notes = NOTES.search(body)
+        note_text = text_of(notes.group(1)) if notes else ""
+        visual_only = attr.get("data-visual-only", "").lower() == "true"
+        bound_parts: list[str] = []
+        if attr.get("data-source-section"):
+            if not transcript_sections:
+                raise DeckError(f"slide {number}: data-source-section requires deck-meta 'source'")
+            for selector in attr["data-source-section"].split(","):
+                matched = _match_section(selector, transcript_sections)
+                if matched is None:
+                    raise DeckError(f"slide {number}: source section not found: {selector.strip()!r}")
+                used_keys.append(matched["key"])
+                if matched["text"]:
+                    bound_parts.append(matched["text"])
+        if note_text:
+            bound_parts.append(note_text)
+        say = " ".join(bound_parts).strip()
+        if not say and not visual_only:
+            raise DeckError(f"slide {number}: no presenter notes (<aside class=\"notes\">)")
         heading = re.search(r"<h[12]\b[^>]*>(.*?)</h[12]>", body, re.S)
         slides.append({
             "cls": attr.get("class", ""),
             "title": attr.get("data-title") or (text_of(heading.group(1)) if heading else ""),
             "hold": float(attr.get("data-hold", 0)),
             "body": NOTES.sub("", body).strip(),
-            "say": re.split(r"(?<=[.!?])\s+", say),
+            "say": split_sentences(say) if say else [],
+            "visual_only": visual_only,
         })
     if not slides:
         raise DeckError("no <section> slides found")
-    return meta, slides
+    report = None
+    if transcript_sections:
+        skip = tuple(meta.get("skip_sections", DEFAULT_SKIP_SECTIONS))
+        report = coverage_report(transcript_sections, used_keys, skip)
+    return meta, slides, report
 
 
 def find_template(deck_dir: Path) -> tuple[dict | None, Path | None]:
@@ -83,10 +305,18 @@ def find_template(deck_dir: Path) -> tuple[dict | None, Path | None]:
     return None, None
 
 
-def voice_settings(template: dict, meta: dict) -> tuple[str, str, dict]:
+def voice_settings(template: dict, meta: dict, cast: dict | None = None) -> tuple[str, str, dict]:
+    """Merge narration settings: template defaults -> cast.yml -> deck-meta overrides."""
     narration = template.get("narration", {})
-    pronounce = {**template.get("pronounce", {}), **meta.get("pronounce", {})}
-    return narration.get("engine", "kokoro"), narration.get("voice", "af_heart"), pronounce
+    cast = cast or {}
+    engine = meta.get("engine") or cast.get("engine") or narration.get("engine", "kokoro")
+    voice = meta.get("voice") or cast.get("voice") or narration.get("voice", "af_heart")
+    pronounce = {
+        **template.get("pronounce", {}),
+        **cast.get("pronounce", {}),
+        **meta.get("pronounce", {}),
+    }
+    return engine, voice, pronounce
 
 
 def narration_key(say: list[str], engine: str, voice: str, pronounce: dict) -> str:
@@ -226,10 +456,22 @@ def render(meta: dict, slides: list[dict], template: dict, audio: list[dict | No
 """
 
 
+def _print_coverage(report: dict) -> None:
+    print(
+        f"coverage: {report['covered_sections']}/{report['eligible_sections']} sections, "
+        f"{report['covered_words']}/{report['total_words']} words ({report['word_pct']}%)",
+        file=sys.stderr,
+    )
+    if report["unmapped"]:
+        print(f"coverage: unmapped sections: {', '.join(report['unmapped'])}", file=sys.stderr)
+    if report["duplicates"]:
+        print(f"coverage: duplicate bindings: {', '.join(report['duplicates'])}", file=sys.stderr)
+
+
 def build(deck_dir: Path, style: str | None = None, out: Path | None = None,
           single: bool = False, paper: bool = False) -> Path:
     deck_dir = deck_dir.resolve()
-    meta, slides = parse((deck_dir / "deck.html").read_text("utf-8"))
+    meta, slides, report = parse((deck_dir / "deck.html").read_text("utf-8"), deck_dir=deck_dir)
     template, root = find_template(deck_dir)
     theme = docs_theme.find(deck_dir)
     if style == "docs":
@@ -243,27 +485,50 @@ def build(deck_dir: Path, style: str | None = None, out: Path | None = None,
     if template is None:
         raise DeckError(f"no {TEMPLATE} in this repository: run the first-time interview")
     out = output_dir(deck_dir, template, root, out, paper)
-    engine, voice, pronounce = voice_settings(template, meta)
+    cast = load_cast(deck_dir, meta)
+    engine, voice, pronounce = voice_settings(template, meta, cast)
     index = deck_dir / "narration/narration.json"
     spoken = json.loads(index.read_text("utf-8")) if index.is_file() else {}
     audio, keys = [], []
     for slide in slides:
+        if not slide["say"]:
+            audio.append(None)
+            keys.append("")
+            continue
         key = narration_key(slide["say"], engine, voice, pronounce)
         audio.append({**spoken[key], "audio": f"media/{key}.mp3"} if key in spoken else None)
         keys.append(key)
-    missing = [n for n, a in enumerate(audio, 1) if a is None]
+    missing = [n for n, (s, a) in enumerate(zip(slides, audio), 1) if s["say"] and a is None]
     if missing:
         print(f"warning: slides {missing} are not narrated; run narrate.py", file=sys.stderr)
 
     wanted = {ref for s in slides for _, ref in MEDIA.findall(s["body"])}
-    files = {ref: deck_dir / ref for ref in wanted}
-    files |= {a["audio"]: deck_dir / "narration" / f"{k}.mp3" for a, k in zip(audio, keys) if a}
-    for ref, path in files.items():
-        if not path.is_file() or not path.resolve().is_relative_to(deck_dir):
-            raise DeckError(f"missing media file: {ref}")
+    files: dict[str, Path] = {}
+    out_refs: dict[str, str] = {}
+    for ref in wanted:
+        path = (deck_dir / ref).resolve()
+        if ref.startswith("media/"):
+            if not path.is_file() or not path.is_relative_to(deck_dir):
+                raise DeckError(f"missing media file: {ref}")
+            out_refs[ref] = ref
+            files[ref] = path
+        else:
+            if not path.is_file() or (root and not path.is_relative_to(root)):
+                raise DeckError(f"missing media file: {ref}")
+            digest = hashlib.sha256(str(path).encode()).hexdigest()[:8]
+            mapped = f"media/ext-{digest}-{path.name}"
+            out_refs[ref] = mapped
+            files[mapped] = path
+    for a, k in zip(audio, keys):
+        if a:
+            nar_path = deck_dir / "narration" / f"{k}.mp3"
+            if not nar_path.is_file() or not nar_path.resolve().is_relative_to(deck_dir):
+                raise DeckError(f"missing media file: {a['audio']}")
+            files[a["audio"]] = nar_path
 
     def resolve(ref: str) -> str:
-        return data_uri(files[ref]) if single else ref
+        mapped = out_refs.get(ref, ref)
+        return data_uri(files[mapped]) if single else mapped
 
     for slide in slides:
         slide["body"] = MEDIA.sub(
@@ -283,6 +548,8 @@ def build(deck_dir: Path, style: str | None = None, out: Path | None = None,
     target = out / "index.html"
     colors = choose_colors(template, theme, style)
     print(f"colours: from {colors[3]}", file=sys.stderr)
+    if report is not None:
+        _print_coverage(report)
     target.write_text(render(meta, slides, template, audio, colors), "utf-8")
     return target
 

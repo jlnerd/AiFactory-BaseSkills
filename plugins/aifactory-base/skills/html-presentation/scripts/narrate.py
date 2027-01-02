@@ -46,9 +46,10 @@ def main() -> int:
     parser.add_argument("--allow-cloud", action="store_true")
     args = parser.parse_args()
     try:
-        meta, slides = build.parse((args.deck / "deck.html").read_text("utf-8"))
+        meta, slides, _ = build.parse((args.deck / "deck.html").read_text("utf-8"), deck_dir=args.deck)
         template, _ = build.find_template(args.deck.resolve())
-        engine, voice, pronounce = build.voice_settings(template or {}, meta)
+        cast = build.load_cast(args.deck, meta)
+        engine, voice, pronounce = build.voice_settings(template or {}, meta, cast)
         voice = args.voice or voice
         if engine != "kokoro" and not args.allow_cloud:
             raise build.DeckError(f"{engine} sends the notes to a paid service: confirm with the "
@@ -59,6 +60,8 @@ def main() -> int:
         done = json.loads(index.read_text("utf-8")) if index.is_file() else {}
         current, synth = {}, None
         for number, slide in enumerate(slides, 1):
+            if not slide["say"]:
+                continue
             key = build.narration_key(slide["say"], engine, voice, pronounce)
             if key not in done or not (folder / f"{key}.mp3").is_file():
                 synth = synth or podcast.ENGINES[engine]()

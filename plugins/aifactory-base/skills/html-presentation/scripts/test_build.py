@@ -40,7 +40,8 @@ class BuildTest(unittest.TestCase):
             return build.build(self.deck, **options)
 
     def test_parse_splits_sentences_and_keeps_decimals(self):
-        _, slides = build.parse(DECK)
+        _, slides, report = build.parse(DECK)
+        self.assertIsNone(report)
         self.assertEqual(len(slides), 1)
         self.assertEqual(slides[0]["say"], ["First one.", "Version 1.5 is second."])
         self.assertEqual(slides[0]["title"], "Hello there")
@@ -181,6 +182,84 @@ class BuildTest(unittest.TestCase):
         self.edit_template(colors={"a:b}": "#fff"})
         with self.assertRaisesRegex(build.DeckError, "name"):
             self.page()
+
+
+class DetailedModeTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        (self.root / ".git").mkdir()
+        self.deck = self.root / "presentations/paper-full"
+        self.deck.mkdir(parents=True)
+        self.paper_dir = self.root / "papers/demo/paper"
+        (self.paper_dir / "figures").mkdir(parents=True)
+        (self.paper_dir / "figures/fig1.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+        (self.paper_dir / "readout.md").write_text(
+            "# Demo Paper\n\n"
+            "## Abstract\n\nFirst sentence, e.g. a test [@ref1]. Second sentence.\n\n"
+            "## 1. Introduction\n\nIntro paragraph with $380.1\\text{ nm}$ laser.\n\n"
+            "## 2. Method\n\nMethod body.\n\n"
+            "## References\n\nIgnored reference list.\n"
+        )
+        (self.paper_dir / "cast.yml").write_text(
+            "# comment\n"
+            "engine: kokoro\n"
+            "narrator: { voice: bm_george, speed: 1.0 }\n"
+            "pronounce:\n"
+            "  VCSEL: vix-ell\n"
+            "  GaN: G-A-N\n"
+        )
+        preset = json.loads((build.ASSETS / "styles/black.json").read_text())
+        preset["pronounce"] = {"VCSEL": "old-pron", "RepoTerm": "repo-term"}
+        tpl = self.root / build.TEMPLATE
+        tpl.parent.mkdir(parents=True, exist_ok=True)
+        tpl.write_text(json.dumps(preset))
+
+    def test_cast_yaml_merges_with_template_and_meta(self):
+        meta = {"cast": "../../papers/demo/paper/cast.yml", "pronounce": {"GaN": "gan-override"}}
+        template = json.loads((self.root / build.TEMPLATE).read_text())
+        cast = build.load_cast(self.deck, meta)
+        engine, voice, pronounce = build.voice_settings(template, meta, cast)
+        self.assertEqual(engine, "kokoro")
+        self.assertEqual(voice, "bm_george")
+        self.assertEqual(pronounce["RepoTerm"], "repo-term")
+        self.assertEqual(pronounce["VCSEL"], "vix-ell")
+        self.assertEqual(pronounce["GaN"], "gan-override")
+
+    def test_detailed_mode_binding_coverage_and_external_figures(self):
+        deck_html = (
+            '<script type="application/json" id="deck-meta">'
+            '{"mode": "detailed", "source": "../../papers/demo/paper/readout.md", '
+            '"cast": "../../papers/demo/paper/cast.yml"}</script>\n'
+            '<section data-source-section="Abstract"><h1>Demo</h1>'
+            '<img src="../../papers/demo/paper/figures/fig1.svg">'
+            '<aside class="notes">Extra bridge sentence.</aside></section>\n'
+            '<section data-source-section="1"><h2>Intro</h2></section>\n'
+            '<section data-visual-only="true" data-hold="5"><h2>Pause</h2></section>\n'
+        )
+        (self.deck / "deck.html").write_text(deck_html)
+        meta, slides, report = build.parse(deck_html, deck_dir=self.deck)
+        self.assertEqual(meta["mode"], "detailed")
+        # Abbreviation e.g. must not split mid-sentence, citations stripped, bridge appended
+        self.assertEqual(
+            slides[0]["say"],
+            ["First sentence, e.g. a test.", "Second sentence.", "Extra bridge sentence."],
+        )
+        self.assertIn("380.1 nm laser.", slides[1]["say"][0])
+        self.assertEqual(slides[2]["say"], [])
+        self.assertTrue(slides[2]["visual_only"])
+        self.assertEqual(report["eligible_sections"], 3)
+        self.assertEqual(report["covered_sections"], 2)
+        self.assertEqual(report["duplicates"], [])
+        self.assertEqual(len(report["unmapped"]), 1)
+        self.assertIn("2", report["unmapped"][0])
+
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            out_html = build.build(self.deck, paper=True)
+        self.assertIn("coverage: 2/3 sections", err.getvalue())
+        self.assertIn("media/ext-", out_html.read_text())
 
 
 if __name__ == "__main__":
