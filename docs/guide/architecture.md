@@ -21,6 +21,7 @@ A skill is a `SKILL.md` with a name, a description that tells Claude when to use
 | `new-work` | Hands picked work to the two issue skills or `wayfinder` |
 | `wayfinder` | `plan-through-questioning`, the two issue skills, `experiment-report`, `text-to-speech`, `html-presentation` |
 | `academic-paper` | `wayfinder`, `experiment-report`, `text-to-speech`, `plan-through-questioning` |
+| `white-paper` | `plan-through-questioning`, `academic-paper` (literature, preprint, visual references and citation checker), `text-to-speech`, optional `html-presentation` |
 | `run-multi-phase-issue` | `big-plan`, `performance-review-and-fix`, `integrate-learnings`, `plan-through-questioning` |
 | `run-single-phase-issue` | `plan-through-questioning`; hands big issues to `run-multi-phase-issue` |
 | `big-plan` | Can follow `plan-through-questioning` |

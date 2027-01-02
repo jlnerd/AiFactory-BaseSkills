@@ -13,7 +13,7 @@ export const groups = [
   },
   {
     text: 'Research and writing',
-    skills: ['experiment-report', 'academic-paper'],
+    skills: ['experiment-report', 'academic-paper', 'white-paper'],
   },
   {
     text: 'Audio and presentation',
