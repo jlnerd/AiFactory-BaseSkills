@@ -2,116 +2,31 @@
 # and html-presentation narration.
 #
 # Audio-only: transcripts always keep the original written text.
-# Entries in a repository's `audio/cast.yml` under `pronounce:` override these defaults.
+#
+# Precedence (highest to lowest):
+#   1. `audio/cast.yml` `pronounce:` entries (repo-specific overrides)
+#   2. This file (`terms:` and special `units:`)
+#   3. Composable grammars in `speech.py` (SI prefixes × base units, exponents, ratios,
+#      scientific notation, ranges, comparison/math operators, document refs,
+#      Roman-numeral compounds, and n-/p-/i- doping prefixes)
+#   4. Heuristic letter-by-letter spelling for unknown vowel-less acronyms (e.g., PWM, FPGA)
 
-# Units expanded when immediately following a number (e.g., "550 nm" -> "550 nanometers",
-# "1 nm" -> "1 nanometer"). Each entry is [singular, plural].
+# Non-SI or special units expanded after a number. Standard SI units (nm, µm, mW, GHz, pJ,
+# nF, µT, mA/cm², cm⁻³, GW/cm², etc.) are composed automatically in `speech.py`.
+# Each entry is [singular, plural].
 units:
-  # Length
-  fm: [femtometer, femtometers]
-  pm: [picometer, picometers]
-  nm: [nanometer, nanometers]
-  "μm": [micrometer, micrometers]
-  "µm": [micrometer, micrometers]
-  um: [micrometer, micrometers]
-  mm: [millimeter, millimeters]
-  cm: [centimeter, centimeters]
-  km: [kilometer, kilometers]
   "Å": [angstrom, angstroms]
-  # Area & inverse length / density
-  "cm⁻¹": [inverse centimeter, inverse centimeters]
-  "cm⁻³": [per cubic centimeter, per cubic centimeter]
-  "cm⁻²": [per square centimeter, per square centimeter]
-  "cm²": [square centimeter, square centimeters]
-  "mm²": [square millimeter, square millimeters]
-  "μm²": [square micrometer, square micrometers]
-  "µm²": [square micrometer, square micrometers]
-  "m²": [square meter, square meters]
-  # Time
-  fs: [femtosecond, femtoseconds]
-  ps: [picosecond, picoseconds]
-  ns: [nanosecond, nanoseconds]
-  "μs": [microsecond, microseconds]
-  "µs": [microsecond, microseconds]
-  us: [microsecond, microseconds]
-  ms: [millisecond, milliseconds]
-  # Frequency
-  Hz: [hertz, hertz]
-  kHz: [kilohertz, kilohertz]
-  MHz: [megahertz, megahertz]
-  GHz: [gigahertz, gigahertz]
-  THz: [terahertz, terahertz]
-  # Optical & electrical power / current / voltage / energy
-  pW: [picowatt, picowatts]
-  nW: [nanowatt, nanowatts]
-  "μW": [microwatt, microwatts]
-  "µW": [microwatt, microwatts]
-  uW: [microwatt, microwatts]
-  mW: [milliwatt, milliwatts]
-  kW: [kilowatt, kilowatts]
-  MW: [megawatt, megawatts]
-  GW: [gigawatt, gigawatts]
-  pA: [picoamp, picoamps]
-  nA: [nanoamp, nanoamps]
-  "μA": [microamp, microamps]
-  "µA": [microamp, microamps]
-  uA: [microamp, microamps]
-  mA: [milliamp, milliamps]
-  kA: [kiloamp, kiloamps]
-  nV: [nanovolt, nanovolts]
-  "μV": [microvolt, microvolts]
-  "µV": [microvolt, microvolts]
-  uV: [microvolt, microvolts]
-  mV: [millivolt, millivolts]
-  kV: [kilovolt, kilovolts]
-  MV: [megavolt, megavolts]
-  meV: [millielectronvolt, millielectronvolts]
-  eV: [electronvolt, electronvolts]
-  keV: [kiloelectronvolt, kiloelectronvolts]
-  MeV: [megaelectronvolt, megaelectronvolts]
-  GeV: [gigaelectronvolt, gigaelectronvolts]
-  TeV: [teraelectronvolt, teraelectronvolts]
-  "mΩ": [milliohm, milliohms]
-  "kΩ": [kilohm, kilohms]
-  "MΩ": [megohm, megohms]
-  "GΩ": [gigohm, gigohms]
-  "Ω": [ohm, ohms]
   dBm: [decibel-milliwatt, decibel-milliwatts]
   dB: [decibel, decibels]
-  # Data & rates
-  kbps: [kilobits per second, kilobits per second]
-  Mbps: [megabits per second, megabits per second]
-  Gbps: [gigabits per second, gigabits per second]
-  Tbps: [terabits per second, terabits per second]
-  kbit: [kilobit, kilobits]
-  Mbit: [megabit, megabits]
-  Gbit: [gigabit, gigabits]
-  KB: [kilobyte, kilobytes]
-  MB: [megabyte, megabytes]
-  GB: [gigabyte, gigabytes]
-  TB: [terabyte, terabytes]
-  Gbp: [gigabase pair, gigabase pairs]
-  kb: [kilobase, kilobases]
-  Mb: [megabase, megabases]
-  # Mass, volume, pressure, temperature
-  ng: [nanogram, nanograms]
-  "μg": [microgram, micrograms]
-  "µg": [microgram, micrograms]
-  ug: [microgram, micrograms]
-  mg: [milligram, milligrams]
-  kg: [kilogram, kilograms]
-  "μL": [microliter, microliters]
-  "µL": [microliter, microliters]
-  uL: [microliter, microliters]
-  mL: [milliliter, milliliters]
-  mPa: [millipascal, millipascals]
-  kPa: [kilopascal, kilopascals]
-  MPa: [megapascal, megapascals]
-  GPa: [gigapascal, gigapascals]
   "°C": [degrees Celsius, degrees Celsius]
   "°F": [degrees Fahrenheit, degrees Fahrenheit]
+  kb: [kilobase, kilobases]
+  Mb: [megabase, megabases]
+  Gbp: [gigabase pair, gigabase pairs]
 
-# Acronyms, materials, and technical terms (exact case, whole-word matching).
+# Curated acronym, material, and technical-term readings (exact case, whole-word matching).
+# Only exceptions and preferred pronunciations belong here; vowel-less initialisms (PWM, DSP,
+# CVD, FPGA, etc.) are spelled out automatically.
 terms:
   # Semiconductor lasers, optics & photonics
   VCSEL: vix-ell

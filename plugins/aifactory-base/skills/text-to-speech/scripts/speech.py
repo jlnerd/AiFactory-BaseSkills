@@ -103,8 +103,72 @@ _COMPOUND_WORDS = (
     r"halides?|chalcogenides?|semiconductors?|alloys?"
 )
 _ELEMENTS = r"(?:N|P|As|Sb|Bi|O|S|Se|Te)"
+
+# Composable SI unit grammar (prefix × base unit, optional exponent, optional /denominator ratio).
+SI_PREFIXES = {
+    "f": "femto", "p": "pico", "n": "nano", "µ": "micro", "μ": "micro", "u": "micro",
+    "m": "milli", "c": "centi", "k": "kilo", "M": "mega", "G": "giga", "T": "tera",
+}
+SI_BASE_UNITS: dict[str, tuple[str, str]] = {
+    "m": ("meter", "meters"),
+    "s": ("second", "seconds"),
+    "Hz": ("hertz", "hertz"),
+    "W": ("watt", "watts"),
+    "A": ("amp", "amps"),
+    "V": ("volt", "volts"),
+    "eV": ("electronvolt", "electronvolts"),
+    "Ω": ("ohm", "ohms"),
+    "g": ("gram", "grams"),
+    "L": ("liter", "liters"),
+    "Pa": ("pascal", "pascals"),
+    "J": ("joule", "joules"),
+    "N": ("newton", "newtons"),
+    "F": ("farad", "farads"),
+    "H": ("henry", "henries"),
+    "T": ("tesla", "teslas"),
+    "K": ("kelvin", "kelvin"),
+    "B": ("byte", "bytes"),
+    "bit": ("bit", "bits"),
+    "bps": ("bits per second", "bits per second"),
+}
+_BARE_UNAMBIGUOUS = {"Hz", "eV", "Ω", "Pa", "bit", "bps"}
+_U_ALLOWED_BASES = {"m", "s", "W", "A", "V", "g", "L", "F", "H", "J", "T", "Pa", "K", "Ω"}
+_C_ALLOWED_BASES = {"m", "L"}
+_EXPONENTS: dict[str, str] = {
+    "²": "square ", "^2": "square ",
+    "³": "cubic ", "^3": "cubic ",
+    "⁻¹": "inverse ", "^-1": "inverse ",
+    "⁻²": "per square ", "^-2": "per square ",
+    "⁻³": "per cubic ", "^-3": "per cubic ",
+}
+_SUPERSCRIPT_TRANS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
+_DOC_REFS = {
+    "Fig.": "Figure", "Figs.": "Figures",
+    "Eq.": "Equation", "Eqs.": "Equations",
+    "Tab.": "Table", "Tabs.": "Tables",
+}
+
+_DOPING_PREFIX = re.compile(r"(?<!\w)([npi])-(?=[A-Z])")
+_SCI_NOTATION = re.compile(
+    r"(?<![A-Za-z0-9_])(\d+(?:\.\d+)?)?[ \t]*(?:[×x][ \t]*10(?:\^(-?\d+)|([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)))"
+    r"(?![A-Za-z0-9_])"
+)
+_SCI_TEN_POW = re.compile(
+    r"(?<![A-Za-z0-9_])10(?:\^(-?\d+)|([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+))(?![A-Za-z0-9_])"
+)
+_SCI_E = re.compile(
+    r"(?<![A-Za-z0-9_])(\d+(?:\.\d+)?)[eE]([+-]?\d+)(?![A-Za-z0-9_])"
+)
+_DOC_REF_RE = re.compile(r"(?<!\w)(Figs?\.|Eqs?\.|Tabs?\.)[ \t]+(?=\d)")
+_SECTION_REF = re.compile(r"§[ \t]*(?=\d)")
 _TILDE_APPROX = re.compile(r"(?<!\w)~[ \t]*(?=[+\-−$£€¥]?(?:\d|\.\d))")
 _APPROX_SIGN = re.compile(r"≈[ \t]*")
+_MUCH_LESS = re.compile(r"≪[ \t]*")
+_MUCH_GREATER = re.compile(r"≫[ \t]*")
+_LE_SIGN = re.compile(r"(?:≤|<=)[ \t]*")
+_GE_SIGN = re.compile(r"(?:≥|>=)[ \t]*")
+_PM_SIGN = re.compile(r"±[ \t]*")
+_BY_SIGN = re.compile(r"(?<![A-Za-z0-9_])(\d+(?:\.\d+)?)[ \t]*[×x][ \t]*(\d+(?:\.\d+)?)(?![A-Za-z0-9_])")
 _ROMAN_WORD = re.compile(
     rf"(?<!\w)(VIII|VII|VI|IV|V|III|II)[-\u2013]({_COMPOUND_WORDS})(?!\w)", re.I
 )
@@ -114,11 +178,66 @@ _ROMAN_CHAIN = re.compile(
 _ROMAN_ELEMENT = re.compile(
     rf"(?<!\w)(VIII|VII|VI|IV|V|III|II)[-\u2013]({_ELEMENTS})(?!\w)"
 )
+# Unknown vowel-less (and Y-less) all-caps initialisms, 2–6 letters, optional plural 's'.
+_VOWELLESS_ACRONYM = re.compile(r"(?<!\w)([B-DF-HJ-NP-TV-XZ]{2,6})(s?)(?!\w)")
+_SKIP_CONSONANT_WORDS = {"ST", "RD", "LN", "VS", "JR", "SR", "MR", "DR", "MS"}
+_AUDIT_STOP_WORDS = {
+    "a", "an", "at", "by", "do", "go", "if", "in", "is", "it", "no", "of", "on", "or", "so",
+    "to", "up", "us", "we", "am", "pm", "and", "are", "but", "for", "has", "had", "not", "now",
+    "out", "per", "the", "was", "who", "all", "any", "can", "day", "days", "may", "new", "one",
+    "two", "six", "ten", "use", "via", "way", "yet", "its", "our", "more", "less", "than",
+    "that", "this", "with", "from", "into", "over", "when", "were", "will", "each", "both",
+    "most", "some", "such", "here", "then", "them", "they", "have", "been", "year", "only",
+    "also", "used", "made", "time", "well", "very", "just", "like", "even", "much", "many",
+    "high", "low", "long", "wide", "deep", "near", "far", "top", "end", "deg", "fold", "bit",
+    "bits", "byte", "ohm", "ohms", "watt", "amp", "volt", "bar", "mol", "ppm", "ppb", "rpm",
+    "fps", "dpi", "ppi", "cal", "kcal", "px", "pt", "em", "hr", "hrs",
+}
+_AUDIT_SYMBOL = re.compile(r"[~≈±×≤≥≪≫µμΩ°§→←∞\u0370-\u03ff\u2070-\u209f\u00b2\u00b3\u00b9]")
+_AUDIT_ALL_CAPS = re.compile(r"(?<!\w)[A-Z]{2,}(?:s)?(?!\w)")
+_AUDIT_MIXED_TECH = re.compile(
+    r"(?<!\w)(?:[A-Za-z]+[0-9]+[A-Za-z0-9_-]*|[A-Za-z]*[a-z][A-Z][A-Za-z0-9]*)(?!\w)"
+)
+_AUDIT_NUM_UNIT = re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?[ \t]+([A-Za-z]{1,4})(?!\w)")
+
+
+def _resolve_single_unit(token: str, special_units: dict[str, tuple[str, str]],
+                         allow_bare: bool = False) -> tuple[str, str] | None:
+    """Resolve one unit token (with optional exponent), e.g. 'cm⁻³', 'mA', 'K', '°C'."""
+    if token in special_units:
+        return special_units[token]
+    exp_word = ""
+    core = token
+    for exp_sym in ("⁻¹", "⁻²", "⁻³", "^-1", "^-2", "^-3", "²", "³", "^2", "^3"):
+        if token.endswith(exp_sym):
+            exp_word = _EXPONENTS[exp_sym]
+            core = token[:-len(exp_sym)]
+            break
+    base_pair: tuple[str, str] | None = None
+    if core in special_units:
+        base_pair = special_units[core]
+    elif core in SI_BASE_UNITS and (allow_bare or exp_word or core in _BARE_UNAMBIGUOUS):
+        base_pair = SI_BASE_UNITS[core]
+    elif len(core) >= 2 and core[0] in SI_PREFIXES and core[1:] in SI_BASE_UNITS:
+        prefix, base = core[0], core[1:]
+        if not ((prefix == "u" and base not in _U_ALLOWED_BASES)
+                or (prefix == "c" and base not in _C_ALLOWED_BASES)):
+            pword = SI_PREFIXES[prefix]
+            sing, plur = SI_BASE_UNITS[base]
+            base_pair = (pword + sing, pword + plur)
+    if base_pair is None:
+        return None
+    if not exp_word:
+        return base_pair
+    sing, plur = base_pair
+    if exp_word.startswith("per "):
+        return (exp_word + sing, exp_word + sing)
+    return (exp_word + sing, exp_word + plur)
 
 
 @functools.lru_cache(maxsize=1)
 def load_pronunciations() -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
-    """Load the shared units and terms index from pronunciations.yml."""
+    """Load the shared special units and curated terms index from pronunciations.yml."""
     if not PRONUNCIATIONS_PATH.is_file():
         return {}, {}
     try:
@@ -145,23 +264,58 @@ def _key_pattern(keys: dict[str, str]) -> re.Pattern:
 
 
 @functools.lru_cache(maxsize=1)
-def _compiled_defaults() -> tuple[re.Pattern | None, dict[str, tuple[str, str]],
-                                  re.Pattern | None, dict[str, str]]:
-    units, terms = load_pronunciations()
-    unit_re = None
-    if units:
-        keys = "|".join(map(re.escape, sorted(units, key=len, reverse=True)))
-        unit_re = re.compile(
-            rf"(?<![A-Za-z0-9_])(-?\d+(?:,\d{{3}})*(?:\.\d+)?)"
-            rf"[ \t\u00a0\u2009\u202f]*({keys})(?![A-Za-z0-9_])"
-        )
+def _compiled_defaults():
+    special_units, terms = load_pronunciations()
+    base_keys = sorted(set(SI_BASE_UNITS) | set(special_units), key=len, reverse=True)
+    prefix_chars = "".join(re.escape(p) for p in SI_PREFIXES)
+    base_alt = "|".join(re.escape(b) for b in base_keys)
+    exp_alt = "|".join(re.escape(e) for e in sorted(_EXPONENTS, key=len, reverse=True))
+    unit_atom = rf"(?:[{prefix_chars}]?(?:{base_alt}))(?:{exp_alt})?"
+    full_unit = rf"{unit_atom}(?:/{unit_atom})?"
+    range_unit_re = re.compile(
+        rf"(?<![A-Za-z0-9_])(-?\d+(?:,\d{{3}})*(?:\.\d+)?)[ \t]*[–-][ \t]*"
+        rf"(-?\d+(?:,\d{{3}})*(?:\.\d+)?)[ \t\u00a0\u2009\u202f]*({full_unit})(?![A-Za-z0-9_])"
+    )
+    unit_re = re.compile(
+        rf"(?<![A-Za-z0-9_])(-?\d+(?:,\d{{3}})*(?:\.\d+)?)"
+        rf"[ \t\u00a0\u2009\u202f]*({full_unit})(?![A-Za-z0-9_])"
+    )
     term_re = _key_pattern(terms) if terms else None
-    return unit_re, units, term_re, terms
+    return range_unit_re, unit_re, special_units, term_re, terms
 
 
 def _is_one(number: str) -> bool:
     clean = number.replace(",", "")
     return "." not in clean and abs(int(clean)) == 1
+
+
+def _singular_for_denom(word: str) -> str:
+    return word.replace("degrees ", "degree ")
+
+
+def _format_unit(unit: str, singular: bool, special_units: dict[str, tuple[str, str]]) -> str | None:
+    if "/" in unit:
+        num_u, den_u = unit.split("/", 1)
+        num_pair = _resolve_single_unit(num_u, special_units, allow_bare=True)
+        den_pair = _resolve_single_unit(den_u, special_units, allow_bare=True)
+        if num_pair is None or den_pair is None:
+            return None
+        num_word = num_pair[0] if singular else num_pair[1]
+        den_word = _singular_for_denom(den_pair[0])
+        return f"{num_word} per {den_word}"
+    pair = _resolve_single_unit(unit, special_units, allow_bare=False)
+    if pair is None:
+        return None
+    return pair[0] if singular else pair[1]
+
+
+def _exp_words(raw_exp: str) -> str:
+    exp = raw_exp.translate(_SUPERSCRIPT_TRANS)
+    if exp.startswith("-"):
+        return f"minus {exp[1:]}"
+    if exp.startswith("+"):
+        return exp[1:]
+    return exp
 
 
 def _roman_sub(match: re.Match) -> str:
@@ -181,46 +335,124 @@ def _roman_element_sub(match: re.Match) -> str:
     return f"{ROMAN_VALUES[match.group(1)]} {match.group(2)}"
 
 
-def _normalize_text(text: str) -> str:
+def _vowelless_sub(match: re.Match) -> str:
+    word, suffix = match.group(1), match.group(2)
+    if word in _SKIP_CONSONANT_WORDS:
+        return match.group(0)
+    return " ".join(word) + suffix
+
+
+def _normalize_grammars(text: str, range_unit_re: re.Pattern, unit_re: re.Pattern,
+                        special_units: dict[str, tuple[str, str]]) -> str:
+    # Document references and section marks
+    text = _SECTION_REF.sub("section ", text)
+    text = _DOC_REF_RE.sub(lambda m: f"{_DOC_REFS[m.group(1)]} ", text)
+    # Scientific notation before × / range rules
+    text = _SCI_NOTATION.sub(
+        lambda m: (f"{m.group(1)} times 10 to the {_exp_words(m.group(2) or m.group(3))}"
+                   if m.group(1) else f"10 to the {_exp_words(m.group(2) or m.group(3))}"),
+        text,
+    )
+    text = _SCI_TEN_POW.sub(
+        lambda m: f"10 to the {_exp_words(m.group(1) or m.group(2))}", text
+    )
+    text = _SCI_E.sub(
+        lambda m: f"{m.group(1)} times 10 to the {_exp_words(m.group(2))}", text
+    )
+    # Comparison / math operators
     text = _TILDE_APPROX.sub("approximately ", text)
     text = _APPROX_SIGN.sub("approximately ", text)
+    text = _MUCH_LESS.sub("much less than ", text)
+    text = _MUCH_GREATER.sub("much greater than ", text)
+    text = _LE_SIGN.sub("at most ", text)
+    text = _GE_SIGN.sub("at least ", text)
+    text = _PM_SIGN.sub("plus or minus ", text)
+    text = _BY_SIGN.sub(r"\1 by \2", text)
+    # Roman-numeral compounds
     text = _ROMAN_WORD.sub(_roman_sub, text)
     text = _ROMAN_CHAIN.sub(_roman_chain_sub, text)
     text = _ROMAN_ELEMENT.sub(_roman_element_sub, text)
-    unit_re, units, term_re, terms = _compiled_defaults()
-    if unit_re is not None:
-        def unit_sub(m: re.Match) -> str:
-            number, unit = m.group(1), m.group(2)
-            singular, plural = units[unit]
-            return f"{number} {singular if _is_one(number) else plural}"
-        text = unit_re.sub(unit_sub, text)
-    if term_re is not None:
-        text = term_re.sub(lambda m: terms[m.group(0)], text)
+
+    # Ranges followed by a recognized unit (e.g., "400–550 nm" -> "400 to 550 nanometers")
+    def range_unit_sub(m: re.Match) -> str:
+        low, high, unit = m.group(1), m.group(2), m.group(3)
+        word = _format_unit(unit, singular=False, special_units=special_units)
+        return m.group(0) if word is None else f"{low} to {high} {word}"
+
+    text = range_unit_re.sub(range_unit_sub, text)
+
+    # Number + unit (SI prefix × base unit, exponents, /denominator ratios, special units)
+    def unit_sub(m: re.Match) -> str:
+        number, unit = m.group(1), m.group(2)
+        word = _format_unit(unit, singular=_is_one(number), special_units=special_units)
+        return m.group(0) if word is None else f"{number} {word}"
+
+    text = unit_re.sub(unit_sub, text)
     return text
 
 
 def spoken(text: str, pronounce: dict[str, str] | None = None) -> str:
     """Apply pronunciation respellings (audio only; the transcript keeps the original).
 
-    Explicit entries in `pronounce` (from `cast.yml`) always take precedence over the built-in
-    normalization rules and shared `pronunciations.yml` index.
+    Precedence (highest to lowest):
+      1. Explicit entries in `pronounce` (from `cast.yml`)
+      2. Shared curated entries in `pronunciations.yml`
+      3. Composable grammars (doping prefixes, doc refs, scientific notation, operators,
+         Roman-numeral compounds, ranges, and SI unit/exponent/ratio expansion)
+      4. Heuristic spelling for unknown vowel-less acronyms (e.g., PWM -> P W M)
     """
-    if not pronounce:
-        return _normalize_text(text)
-    saved: list[str] = []
+    range_unit_re, unit_re, special_units, term_re, terms = _compiled_defaults()
+    saved_cast: list[str] = []
+    saved_terms: list[str] = []
 
-    def stash(m: re.Match) -> str:
-        key = m.group(0)
-        val = pronounce[key]
-        nxt = text[m.end():m.end() + 1]
-        if key in ("≈", "~") and val and not val[-1].isspace() and nxt.isdigit():
-            val += " "
-        saved.append(val)
-        return f"\x00P{len(saved) - 1}\x00"
+    if pronounce:
+        def stash_cast(m: re.Match) -> str:
+            key = m.group(0)
+            val = pronounce[key]
+            nxt = text[m.end():m.end() + 1]
+            if key in ("≈", "~") and val and not val[-1].isspace() and nxt.isdigit():
+                val += " "
+            saved_cast.append(val)
+            return f"\x00C{len(saved_cast) - 1}\x00"
 
-    text = _key_pattern(pronounce).sub(stash, text)
-    text = _normalize_text(text)
-    return re.sub(r"\x00P(\d+)\x00", lambda m: saved[int(m.group(1))], text)
+        text = _key_pattern(pronounce).sub(stash_cast, text)
+
+    # Separate doping/layer prefixes before term lookup so n-GaN / p-DBR compose cleanly.
+    text = _DOPING_PREFIX.sub(r"\1 ", text)
+
+    if term_re is not None:
+        def stash_term(m: re.Match) -> str:
+            saved_terms.append(terms[m.group(0)])
+            return f"\x00T{len(saved_terms) - 1}\x00"
+
+        text = term_re.sub(stash_term, text)
+
+    text = _normalize_grammars(text, range_unit_re, unit_re, special_units)
+    text = _VOWELLESS_ACRONYM.sub(_vowelless_sub, text)
+
+    if saved_terms:
+        text = re.sub(r"\x00T(\d+)\x00", lambda m: saved_terms[int(m.group(1))], text)
+    if saved_cast:
+        text = re.sub(r"\x00C(\d+)\x00", lambda m: saved_cast[int(m.group(1))], text)
+    return text
+
+
+def audit_text(text: str, pronounce: dict[str, str] | None = None) -> dict[str, list[str]]:
+    """Scan normalized spoken text for remaining tokens a voice engine may mispronounce."""
+    after = spoken(text, pronounce)
+    all_caps = sorted(set(_AUDIT_ALL_CAPS.findall(after)))
+    mixed_tech = sorted(set(_AUDIT_MIXED_TECH.findall(after)))
+    symbols = sorted(set(_AUDIT_SYMBOL.findall(after)))
+    num_units = sorted({
+        m.group(0) for m in _AUDIT_NUM_UNIT.finditer(after)
+        if m.group(1).lower() not in _AUDIT_STOP_WORDS
+    })
+    return {
+        "all_caps": all_caps,
+        "mixed_tech": mixed_tech,
+        "symbols": symbols,
+        "number_units": num_units,
+    }
 
 
 def chunks(text: str, limit: int = MAX_CHUNK) -> list[str]:

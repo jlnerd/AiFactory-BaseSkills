@@ -144,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
                              "/ Sources sections: skip (default), summary (ask for a high-level "
                              "highlight in notes), or read verbatim")
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("pending", "show", "render", "status"):
+    for name in ("pending", "show", "render", "status", "audit"):
         command = sub.add_parser(name)
         command.add_argument("pages", type=Path, nargs="+")
         command.add_argument("--dialogue", action=argparse.BooleanOptionalAction, default=None,
@@ -153,6 +153,9 @@ def main(argv: list[str] | None = None) -> int:
         if name == "show":
             command.add_argument("--spoken", action="store_true",
                                  help="preview the normalized text sent to the voice engine")
+        if name == "audit":
+            command.add_argument("--strict", action="store_true",
+                                 help="exit non-zero if any unaddressed token is flagged")
         if name == "render":
             command.add_argument("--skip-pending", action="store_true",
                                  help="record without the missing explanations")
@@ -182,6 +185,25 @@ def main(argv: list[str] | None = None) -> int:
                         print(f"{turn.speaker}: {speech.spoken(turn.text, cast.pronounce)}")
                 else:
                     print(made.script)
+            elif args.command == "audit":
+                made = build(page, args.audio, cast, args.dialogue, args.paper, args.references)
+                script = speech.parse(made.script, cast)
+                combined = "\n".join(turn.text for turn in script.turns)
+                report = speech.audit_text(combined, cast.pronounce)
+                found = {k: v for k, v in report.items() if v}
+                if not found:
+                    print(f"{page}: nothing flagged")
+                else:
+                    failed += int(args.strict)
+                    print(f"{page}:")
+                    labels = {
+                        "all_caps": "unknown all-caps",
+                        "mixed_tech": "mixed-case/alphanumeric",
+                        "symbols": "remaining symbols",
+                        "number_units": "possible unexpanded units",
+                    }
+                    for key, items in found.items():
+                        print(f"  {labels[key]}: {', '.join(items)}")
             elif args.command == "pending":
                 made = build(page, args.audio, cast, args.dialogue, args.paper, args.references)
                 failed += bool(made.pending)
