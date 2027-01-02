@@ -47,6 +47,25 @@ voicing notes: [media.md](references/media.md).
 Every fact, number, chart and clip must come from the sources. No invented results, no mocked
 screens presented as real. No secrets or private data in slides, notes or recordings.
 
+### Detailed (minimally lossy) mode
+
+When building a full walkthrough of a paper, report, or chapter without duplicating its text,
+pronunciations, or figures, point `deck-meta` at the canonical source and optional `cast.yml`:
+
+```json
+{"mode": "detailed", "source": "../../papers/<slug>/paper/readout/paper.md", "cast": "../../papers/<slug>/paper/readout/cast.yml"}
+```
+
+- Bind slides with `data-source-section="2.1"` (comma-separated selectors allowed). `build.py` and
+  `narrate.py` pull the cleaned prose directly at build time and print a coverage report (% of
+  sections/words covered, unmapped sections, duplicate bindings), skipping `References`,
+  `Bibliography`, `Works Cited`, `How to Cite`, and `Sources` by default (`skip_sections` overrides).
+- Voice and `pronounce` merge in order: `template.json` defaults → `cast.yml` → `deck-meta`.
+- Extra slides may either append `<aside class="notes">` bridge narration to a bound section (or
+  stand alone), or use `data-visual-only="true" data-hold="8"` for a silent visual swap.
+- Reference canonical repo figures directly with relative paths (`../../papers/<slug>/paper/figures/fig1.svg`);
+  keep only new deck-only visuals inside `presentations/<slug>/media/`.
+
 ## 5. Build and check
 
 ```bash
