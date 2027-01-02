@@ -1,7 +1,7 @@
 // Deck player. DATA = {slides:[{say:[sentences], cue:[seconds], dur, hold, audio}]}
 const DATA = JSON.parse(document.getElementById('deck-data').textContent);
 const $ = s => document.querySelector(s), S = [...document.querySelectorAll('.s')], audio = new Audio();
-const segs = [...document.querySelectorAll('.prog button')], narrated = DATA.slides.every(s => s.audio);
+const segs = [...document.querySelectorAll('.prog button')], narrated = DATA.slides.some(s => s.audio);
 let i = 0, playing = false, paused = false, ended = false, token = 0, cueNo = -1, vstate = 'none', vt = 0, quiet = 0;
 let speed = 1;
 try { const saved = parseFloat(localStorage.getItem('deck-speed')); if (saved > 0) speed = saved; } catch {}
@@ -35,15 +35,16 @@ function pause() { playing = false; paused = true; token++; audio.pause(); vid()
 function play() {
   if (!narrated) return;
   playing = true;
-  if (paused) { paused = false; label(); applySpeed(); audio.play().catch(pause); if (vstate === 'run') vid().play(); return loop(); }
+  if (paused) { paused = false; label(); if (DATA.slides[i].audio) { applySpeed(); audio.play().catch(pause); } if (vstate === 'run') vid().play(); return loop(); }
   if (ended) { ended = false; i = 0; show(); }
   label(); start();
 }
 function start() {
-  const v = vid();
-  audio.src = DATA.slides[i].audio; applySpeed(); vstate = v ? 'wait' : 'none'; quiet = 0;
+  const v = vid(), s = DATA.slides[i];
+  vstate = v ? 'wait' : 'none'; quiet = 0;
   if (v) { v.currentTime = 0; v.onended = v.onerror = () => vstate = 'done'; }
-  audio.play().catch(pause);
+  if (s.audio) { audio.src = s.audio; applySpeed(); audio.play().catch(pause); }
+  else { audio.pause(); audio.removeAttribute('src'); }
   loop();
 }
 function loop() {
@@ -51,7 +52,18 @@ function loop() {
   const step = now => {
     if (tk !== token || !playing) return;
     const dt = now - last; last = now;
-    const s = DATA.slides[i], t = audio.currentTime, v = vid();
+    const s = DATA.slides[i], v = vid();
+    if (!s.audio) {
+      const target = Math.max(1000, 1000 * (s.hold || 8));
+      quiet += dt;
+      segs[i].firstChild.style.setProperty('--p', Math.min(100, 100 * quiet / target).toFixed(1) + '%');
+      if (quiet >= target) {
+        if (i < S.length - 1) { i++; show(); return start(); }
+        playing = false; ended = true; token++; segs[i].firstChild.style.setProperty('--p', '100%'); return label();
+      }
+      return requestAnimationFrame(step);
+    }
+    const t = audio.currentTime;
     let c = -1; s.cue.forEach((x, k) => { if (audio.ended || t >= x - .05) c = k; });
     if (c !== cueNo) {
       cueNo = c; mark(); reveal(c);
