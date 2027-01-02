@@ -8,7 +8,7 @@ Core [Claude Code](https://code.claude.com) skills for running an **AI software 
 
 This repository is a Claude Code **plugin marketplace**. It currently publishes one plugin, `aifactory-base`, which holds the base skills that every factory project shares.
 
-Included skills: `new-work`, `plan-through-questioning`, `big-plan`, `run-multi-phase-issue`, `run-single-phase-issue`, `performance-review-and-fix`, `integrate-learnings`, `wayfinder`, `podcast`, `text-to-speech`, `audiobook`, `experiment-report`, `academic-paper`, and `html-presentation`.
+Included skills: `new-work`, `plan-through-questioning`, `big-plan`, `run-multi-phase-issue`, `run-single-phase-issue`, `performance-review-and-fix`, `integrate-learnings`, `wayfinder`, `podcast`, `text-to-speech`, `audiobook`, `experiment-report`, `academic-paper`, `white-paper`, and `html-presentation`.
 
 **Docs:** <https://jlnerd.github.io/AiFactory-BaseSkills/>
 
@@ -65,6 +65,7 @@ Skills are named after the plugin, for example `/aifactory-base:big-plan`. Type 
 - `audiobook`: reads a book or long document aloud word for word, one chapter at a time, with one narrator, optional character voices held constant by a cast file, and an optional single M4B or MP3 of the whole book. The book form of `text-to-speech`.
 - `experiment-report`: writes a machine learning experiment up as a Markdown report with dark and light figures checked in both modes and HTML in the docs site's colours, sound statistics, has independent sub-agents review the first draft, and puts a spoken readout of the report at the top by default. Use it to write up or review an experiment, benchmark or ablation.
 - `academic-paper`: takes a research idea to a submission-ready paper by wrapping `wayfinder`: default research rounds, a frozen protocol, experiments with reports, the paper, then simulated peer review and reproduction looped with fixes, shipped as an HTML page with a spoken readout of the paper at the top (PDF export on request). Also writes research-review papers (sourced syntheses with no experiments) in waves of agents with independent source checking. Manual-invoke only.
+- `white-paper`: briefs, writes, independently reviews, and opens a pull request for practitioner white papers on any VitePress or docs site (`docs/white-papers/`), with inline SVG figures, a spoken readout (`text-to-speech`), an optional companion deck (`html-presentation`), preprint-aware literature search, and an adaptive mechanical checker (`check-paper.mjs`).
 - `html-presentation`: makes a narrated HTML slide deck with recorded demos, presenter notes, a Play button and an optional MP4, in a design template the repository keeps (first run interviews you with rendered samples), using one of four story arcs, publishable to GitHub Pages. Use for presentations, talks and demo walkthroughs.
 
 ## Repository layout

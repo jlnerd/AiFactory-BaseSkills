@@ -26,6 +26,7 @@ Each page is generated from the skill's own `SKILL.md`.
 | --- | --- |
 | [experiment-report](./experiment-report) | Writes up a machine learning experiment with checked statistics and figures |
 | [academic-paper](./academic-paper) | Takes a research idea to a submission-ready or review paper |
+| [white-paper](./white-paper) | Briefs, writes, reviews, and publishes practitioner white papers on a docs site |
 
 ## Audio and presentation
 
