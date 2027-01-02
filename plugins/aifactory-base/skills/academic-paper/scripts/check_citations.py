@@ -3,7 +3,8 @@
 
     python3 check_citations.py paper/paper.md paper/refs.bib [-o citations.json]
 
-Each cited entry is looked up by DOI (Crossref), else arXiv id, else title
+Each cited entry is looked up by DOI (Crossref, then DataCite, then OpenAlex),
+else arXiv id, else HAL id, else IACR Cryptology ePrint id, else title
 (OpenAlex), and the title, first author and year are compared. Exit 0: all
 verified. Exit 1: a citation is missing or does not match. Exit 2: something could
 not be checked (no network, rate limit, or a work these services do not index);
@@ -69,18 +70,93 @@ def arxiv_id(entry: dict[str, str]) -> str | None:
     return None
 
 
+def hal_id(entry: dict[str, str]) -> str | None:
+    for field in ("hal_id", "halid", "eprint", "url", "journal", "howpublished", "note"):
+        match = re.search(r"\b(hal-\d{7,9})(?:v\d+)?\b", entry.get(field, ""), re.I)
+        if match:
+            return match[1].lower()
+    return None
+
+
+def iacr_id(entry: dict[str, str]) -> str | None:
+    hint = " ".join(entry.get(f, "") for f in ("eprinttype", "archiveprefix", "journal", "howpublished", "note", "url")).lower()
+    is_iacr = any(tok in hint for tok in ("eprint.iacr.org", "iacr", "cryptology eprint"))
+    for field in ("eprint", "url", "howpublished", "note"):
+        value = entry.get(field, "")
+        match = re.search(r"(?<![\d.])(\d{4}/\d{3,5})(?!\d)", value)
+        if match and (is_iacr or "eprint.iacr.org" in value.lower()):
+            return match[1]
+    return None
+
+
+def _meta_values(page: str, name: str) -> list[str]:
+    values = []
+    for tag in re.findall(r"<meta\b[^>]*>", page, re.I):
+        if re.search(rf"""\bname\s*=\s*["']{re.escape(name)}["']""", tag, re.I):
+            content = re.search(r"""\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')""", tag, re.I)
+            if content:
+                values.append(html.unescape(content[1] if content[1] is not None else content[2]).strip())
+    return values
+
+
+def from_datacite(payload: dict) -> dict | None:
+    attrs = (payload.get("data") or {}).get("attributes") or {}
+    titles = attrs.get("titles") or []
+    title = (titles[0].get("title") or "").strip() if titles else ""
+    if not title:
+        return None
+    authors = []
+    for creator in attrs.get("creators") or []:
+        family = (creator.get("familyName") or "").strip()
+        if not family:
+            raw = (creator.get("name") or "").strip()
+            family = (raw.split(",")[0] if "," in raw else (raw.split() or [""])[-1]).strip()
+        if family:
+            authors.append(family)
+    year = attrs.get("publicationYear")
+    return {"title": title, "authors": authors, "year": int(year) if year else None, "source": "datacite"}
+
+
+def from_hal(doc: dict) -> dict | None:
+    titles = doc.get("title_s") or []
+    title = titles[0] if isinstance(titles, list) and titles else (titles if isinstance(titles, str) else "")
+    if not title:
+        return None
+    raw_authors = doc.get("authFullName_s") or []
+    authors = [a.split()[-1] for a in raw_authors if a and a.split()]
+    year = doc.get("producedDateY_i")
+    return {"title": title, "authors": authors, "year": int(year) if year else None, "source": "hal"}
+
+
+def from_iacr(page: str) -> dict | None:
+    titles = _meta_values(page, "citation_title")
+    if not titles or not titles[0]:
+        return None
+    authors = [a.split()[-1] for a in _meta_values(page, "citation_author") if a.split()]
+    dates = _meta_values(page, "citation_publication_date")
+    year_match = re.search(r"\b(\d{4})\b", dates[0]) if dates else None
+    return {"title": titles[0], "authors": authors,
+            "year": int(year_match[1]) if year_match else None, "source": "iacr"}
+
+
 def lookup(entry: dict[str, str]) -> dict | None:
     """The record the services hold for this entry: {title, authors, year, source}."""
     doi = re.sub(r"^https?://(dx\.)?doi\.org/", "", entry.get("doi", "").strip())
     if doi and not doi.lower().startswith("10.48550/"):
-        body = get("https://api.crossref.org/works/" + urllib.parse.quote(doi, safe="/"))
+        encoded = urllib.parse.quote(doi, safe="/")
+        body = get("https://api.crossref.org/works/" + encoded)
         if body is not None:
             work = json.loads(body)["message"]
             date = work.get("issued", {}).get("date-parts", [[None]])[0]
             return {"title": " ".join(work.get("title", [""])[:1] + work.get("subtitle", [])[:1]),
                     "authors": [a.get("family", a.get("name", "")) for a in work.get("author", [])],
                     "year": date[0], "source": "crossref"}
-        body = get("https://api.openalex.org/works/doi:" + urllib.parse.quote(doi, safe="/"))
+        body = get("https://api.datacite.org/dois/" + encoded)
+        if body is not None:
+            record = from_datacite(json.loads(body))
+            if record is not None:
+                return record
+        body = get("https://api.openalex.org/works/doi:" + encoded)
         return from_openalex(json.loads(body)) if body else None
     if ident := arxiv_id(entry):
         body = get("https://export.arxiv.org/api/query?id_list=" + ident)
@@ -93,6 +169,18 @@ def lookup(entry: dict[str, str]) -> dict | None:
                 "authors": [a.findtext("a:name", "", ns).split()[-1]
                             for a in found.findall("a:author", ns)],
                 "year": int(found.findtext("a:published", "0", ns)[:4]), "source": "arxiv"}
+    if ident := hal_id(entry):
+        params = urllib.parse.urlencode({
+            "q": f"halId_s:{ident}",
+            "wt": "json",
+            "fl": "halId_s,title_s,authFullName_s,producedDateY_i",
+        })
+        body = get("https://api.archives-ouvertes.fr/search/?" + params)
+        docs = json.loads(body).get("response", {}).get("docs", []) if body else []
+        return from_hal(docs[0]) if docs else None
+    if ident := iacr_id(entry):
+        body = get(f"https://eprint.iacr.org/{ident}")
+        return from_iacr(body.decode("utf-8", errors="replace")) if body else None
     query = urllib.parse.quote(plain(entry.get("title", "")))
     body = get(f"https://api.openalex.org/works?per-page=5&filter=title.search:{query}")
     results = json.loads(body)["results"] if body else []
@@ -114,11 +202,11 @@ def similarity(entry: dict[str, str], record: dict) -> float:
 
 def compare(entry: dict[str, str], record: dict | None) -> tuple[str, str]:
     """(status, reason); status is verified, mismatch, missing or unchecked."""
-    by_id = bool(entry.get("doi") or arxiv_id(entry))
+    by_id = bool(entry.get("doi") or arxiv_id(entry) or hal_id(entry) or iacr_id(entry))
     if record is None or (not by_id and similarity(entry, record) < 0.75):
         if by_id:
             return "missing", "no record for this identifier"
-        return "unchecked", "no DOI or arXiv id and no matching title found"
+        return "unchecked", "no identifier and no matching title found"
     problems = []
     if similarity(entry, record) < 0.9:
         problems.append(f"title is {record['title'].strip()!r}")

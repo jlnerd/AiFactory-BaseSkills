@@ -150,6 +150,78 @@ class Citations(unittest.TestCase):
         self.assertEqual(cc.arxiv_id({"journal": "arXiv preprint arXiv:2602.05930"}), "2602.05930")
         self.assertIsNone(cc.arxiv_id({"url": "https://example.org/2024.12345"}))
 
+    def test_hal_and_iacr_ids(self):
+        self.assertEqual(cc.hal_id({"url": "https://hal.science/hal-01000001v2"}), "hal-01000001")
+        self.assertEqual(cc.hal_id({"hal_id": "HAL-01234567"}), "hal-01234567")
+        self.assertIsNone(cc.hal_id({"url": "https://example.org/paper"}))
+        self.assertEqual(cc.iacr_id({"url": "https://eprint.iacr.org/2020/001"}), "2020/001")
+        self.assertEqual(cc.iacr_id({"eprint": "2024/1234", "howpublished": "Cryptology ePrint Archive"}), "2024/1234")
+        self.assertEqual(cc.iacr_id({"eprint": "2023/42", "eprinttype": "IACR"}), None)
+        self.assertIsNone(cc.iacr_id({"note": "seen 2024/1234"}))
+
+    def test_datacite_hal_and_iacr_parsers(self):
+        dc = cc.from_datacite({
+            "data": {"attributes": {
+                "titles": [{"title": "Functional traits of tree species"}],
+                "creators": [{"familyName": "Both", "name": "Both, Sabine"}, {"name": "Doe, Jane"}],
+                "publicationYear": 2019,
+            }}
+        })
+        self.assertEqual(dc, {"title": "Functional traits of tree species", "authors": ["Both", "Doe"],
+                              "year": 2019, "source": "datacite"})
+        self.assertIsNone(cc.from_datacite({"data": {"attributes": {"titles": []}}}))
+        hal = cc.from_hal({
+            "title_s": ["Harmonic/Percussive Separation"],
+            "authFullName_s": ["Derry Fitzgerald", "Antoine Liutkus"],
+            "producedDateY_i": 2014,
+        })
+        self.assertEqual(hal, {"title": "Harmonic/Percussive Separation",
+                               "authors": ["Fitzgerald", "Liutkus"], "year": 2014, "source": "hal"})
+        iacr_html = (
+            '<meta content="Elliptic Curves &amp; Order" name="citation_title">'
+            '<meta name="citation_author" content="Manoj Gyawali">'
+            "<meta name='citation_publication_date' content='2020/01/05'>"
+        )
+        self.assertEqual(cc.from_iacr(iacr_html), {
+            "title": "Elliptic Curves & Order", "authors": ["Gyawali"], "year": 2020, "source": "iacr"
+        })
+        self.assertIsNone(cc.from_iacr("<html></html>"))
+
+    def test_lookup_datacite_fallback_hal_and_iacr(self):
+        from unittest import mock
+
+        dc_body = json.dumps({"data": {"attributes": {
+            "titles": [{"title": "Zenodo study"}],
+            "creators": [{"familyName": "Lovelace"}],
+            "publicationYear": 2025,
+        }}}).encode("utf-8")
+        hal_body = json.dumps({"response": {"docs": [{
+            "title_s": ["HAL note"], "authFullName_s": ["Ada Lovelace"], "producedDateY_i": 2024
+        }]}}).encode("utf-8")
+        iacr_body = (
+            '<meta name="citation_title" content="Crypto paper">'
+            '<meta name="citation_author" content="Ada Lovelace">'
+            '<meta name="citation_publication_date" content="2020">'
+        ).encode("utf-8")
+
+        def fake_get(url):
+            if "api.crossref.org" in url:
+                return None
+            if "api.datacite.org" in url:
+                return dc_body
+            if "api.archives-ouvertes.fr" in url:
+                return hal_body
+            if "eprint.iacr.org" in url:
+                return iacr_body
+            raise AssertionError(f"unexpected URL: {url}")
+
+        with mock.patch.object(cc, "get", side_effect=fake_get):
+            self.assertEqual(cc.lookup({"doi": "10.5281/zenodo.12345"})["source"], "datacite")
+            self.assertEqual(cc.lookup({"url": "https://hal.science/hal-01000001"})["source"], "hal")
+            self.assertEqual(cc.lookup({"url": "https://eprint.iacr.org/2020/001"})["source"], "iacr")
+        self.assertEqual(cc.compare({"title": "X", "url": "https://hal.science/hal-01000001"}, None)[0], "missing")
+        self.assertEqual(cc.compare({"title": "X", "url": "https://eprint.iacr.org/2020/001"}, None)[0], "missing")
+
 
 if __name__ == "__main__":
     unittest.main()
