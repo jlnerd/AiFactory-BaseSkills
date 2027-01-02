@@ -271,6 +271,16 @@ class DetailedModeTest(unittest.TestCase):
         self.assertIn('audio.playbackRate = speed', out_html)
         self.assertIn('audio.preservesPitch = true', out_html)
 
+    def test_static_qa_warns_on_undefined_classes(self):
+        deck_css = (build.ASSETS / "engine/deck.css").read_text("utf-8")
+        bad = [{"body": '<div class="card"><div class="fig-wrap"><img></div></div>'}]
+        good = [{"body": '<div class="trio left"><div><b>Title</b><span>Text</span></div></div>'}]
+        warnings = build.check_slide_markup(bad, deck_css)
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("card", warnings[0])
+        self.assertIn("fig-wrap", warnings[0])
+        self.assertEqual(build.check_slide_markup(good, deck_css), [])
+
 
 if __name__ == "__main__":
     unittest.main()

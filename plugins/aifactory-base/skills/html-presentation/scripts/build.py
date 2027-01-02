@@ -456,6 +456,27 @@ def render(meta: dict, slides: list[dict], template: dict, audio: list[dict | No
 """
 
 
+def check_slide_markup(slides: list[dict], css: str) -> list[str]:
+    """Flag slide body classes that are not defined in deck.css."""
+    known = set(re.findall(r"\.([a-zA-Z_][\w-]*)", css))
+    known |= {
+        "t-title", "t-evidence", "t-close", "t-body", "at", "in",
+        "light", "dark", "left", "win", "nums", "hot", "cur", "done",
+        "full", "wide", "xl", "tight", "paper-fig",
+    }
+    warnings = []
+    for n, s in enumerate(slides, 1):
+        unknown = sorted({
+            cls
+            for attr in re.findall(r'\bclass="([^"]+)"', s["body"])
+            for cls in attr.split()
+            if cls not in known
+        })
+        if unknown:
+            warnings.append(f"slide {n}: undefined CSS class(es) {', '.join(unknown)}")
+    return warnings
+
+
 def _print_coverage(report: dict) -> None:
     print(
         f"coverage: {report['covered_sections']}/{report['eligible_sections']} sections, "
@@ -501,6 +522,10 @@ def build(deck_dir: Path, style: str | None = None, out: Path | None = None,
     missing = [n for n, (s, a) in enumerate(zip(slides, audio), 1) if s["say"] and a is None]
     if missing:
         print(f"warning: slides {missing} are not narrated; run narrate.py", file=sys.stderr)
+
+    deck_css = (ASSETS / "engine/deck.css").read_text("utf-8")
+    for w in check_slide_markup(slides, deck_css):
+        print(f"warning: {w}", file=sys.stderr)
 
     wanted = {ref for s in slides for _, ref in MEDIA.findall(s["body"])}
     files: dict[str, Path] = {}

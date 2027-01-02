@@ -22,7 +22,8 @@ a{color:var(--accent)}[hidden]{display:none!important}
 .kicker{color:var(--accent);font-weight:700;font-size:36px}.lede{color:var(--muted);font-weight:600;font-size:36px}.src{color:var(--muted);font-size:23px}.read{font-size:30px;font-weight:600}
 /* <img class="light"> and <img class="dark"> pairs show the one for the theme */
 .s img.light,:root[data-report-theme=dark] .s img.dark{display:inline}:root[data-report-theme=dark] .s img.light,:root:not([data-report-theme=dark]) .s img.dark{display:none}
-.s svg{display:block;font-family:var(--body);max-width:100%}.s img{max-width:100%;max-height:460px}
+.s svg{display:block;font-family:var(--body);max-width:100%}.s img{max-width:100%;max-height:480px;width:auto;height:auto;object-fit:contain}.s img[src$=".svg"]{width:100%;max-height:500px}
+.s>ul,.s>ol{text-align:left;padding-left:1.15em;display:flex;flex-direction:column;gap:14px;font-size:26px;line-height:1.38;max-width:1080px}.s>ul li::marker{color:var(--accent)}.s>ul li,.s>ol li{padding-left:4px}
 .playing .at{opacity:0;transition:opacity .5s}.playing .at.in,.export .at.in{opacity:1}.export .at:not(.in){opacity:0}
 .clip{display:flex;flex-direction:column;gap:14px;align-items:center}.clip video{display:block;width:853px;height:480px;object-fit:contain;border-radius:12px;background:#000}.clip.wide video{width:1120px;height:320px}.clip figcaption{font-size:24px;color:var(--muted)}
 /* a full clip is as large as the slide leaves room for, up to 1080x608 */
