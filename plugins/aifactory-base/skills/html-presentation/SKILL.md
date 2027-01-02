@@ -65,6 +65,11 @@ pronunciations, or figures, point `deck-meta` at the canonical source and option
   stand alone), or use `data-visual-only="true" data-hold="8"` for a silent visual swap.
 - Reference canonical repo figures directly with relative paths (`../../papers/<slug>/paper/figures/fig1.svg`);
   keep only new deck-only visuals inside `presentations/<slug>/media/`.
+- For long readouts on CPU, run `narrate.py --slides 1-4` (etc.) in batches; `narration.json`
+  checkpoints after each slide so timeouts or restarts never lose completed MP3s.
+- When publishing to GitHub Pages, verify the built output path (`--out docs/public/presentations/<slug>`
+  if `template.json` sets `publish.path` to `"presentations/"`), and push all generated
+  `media/*.mp3` and `media/*.svg` files to `gh-pages` even if `.gitignore` excludes MP3s on `main`.
 
 ## 5. Build and check
 
