@@ -44,9 +44,20 @@ def main() -> int:
     parser.add_argument("deck", type=Path)
     parser.add_argument("--voice", help="override the template's voice (for samples)")
     parser.add_argument("--allow-cloud", action="store_true")
+    parser.add_argument("--slides", help="optional 1-based slide range to voice (e.g. 1-4 or 5,6,7)")
     args = parser.parse_args()
     try:
         meta, slides, _ = build.parse((args.deck / "deck.html").read_text("utf-8"), deck_dir=args.deck)
+        selected: set[int] | None = None
+        if args.slides:
+            selected = set()
+            for part in args.slides.split(","):
+                part = part.strip()
+                if "-" in part:
+                    lo, hi = (int(x) for x in part.split("-", 1))
+                    selected.update(range(lo, hi + 1))
+                elif part:
+                    selected.add(int(part))
         template, _ = build.find_template(args.deck.resolve())
         cast = build.load_cast(args.deck, meta)
         engine, voice, pronounce = build.voice_settings(template or {}, meta, cast)
@@ -63,6 +74,10 @@ def main() -> int:
             if not slide["say"]:
                 continue
             key = build.narration_key(slide["say"], engine, voice, pronounce)
+            if selected is not None and number not in selected:
+                if key in done and (folder / f"{key}.mp3").is_file():
+                    current[key] = done[key]
+                continue
             if key not in done or not (folder / f"{key}.mp3").is_file():
                 synth = synth or podcast.ENGINES[engine]()
                 pcm, cues = speak(slide["say"], synth, voice, pronounce)
@@ -71,14 +86,16 @@ def main() -> int:
                      str(podcast.RATE), "-ac", "1", "-i", "-", "-b:a", "64k",
                      str(folder / f"{key}.mp3")], input=pcm, check=True)
                 done[key] = {"cue": cues, "dur": round(len(pcm) / 2 / podcast.RATE, 3)}
-                print(f"slide {number}: {done[key]['dur']:.1f} s")
+                index.write_text(json.dumps(done, indent=1), "utf-8")
+                print(f"slide {number}: {done[key]['dur']:.1f} s", flush=True)
             current[key] = done[key]
-        for old in folder.glob("*.mp3"):
-            if old.stem not in current:
-                old.unlink()
-        index.write_text(json.dumps(current, indent=1), "utf-8")
+        if selected is None:
+            for old in folder.glob("*.mp3"):
+                if old.stem not in current:
+                    old.unlink()
+            index.write_text(json.dumps(current, indent=1), "utf-8")
         total = sum(item["dur"] for item in current.values())
-        print(f"narration: {int(total // 60)}:{int(total % 60):02d} across {len(slides)} slides")
+        print(f"narration: {int(total // 60)}:{int(total % 60):02d} across {len(current)}/{len(slides)} slides", flush=True)
     except (build.DeckError, podcast.ScriptError, OSError, subprocess.CalledProcessError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
