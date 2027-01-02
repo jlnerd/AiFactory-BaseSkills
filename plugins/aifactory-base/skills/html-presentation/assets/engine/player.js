@@ -83,10 +83,38 @@ if (!narrated) { $('.play').disabled = true; $('.play').textContent = 'Not narra
 $('.prev').onclick = () => go(i - 1); $('.next').onclick = () => go(i + 1);
 segs.forEach((b, k) => b.onclick = () => go(k));
 $('.ccb').onclick = () => toggle('.ccb', '.cc'); $('.nb').onclick = () => toggle('.nb', '.notes');
-$('.fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('.deckbox').requestFullscreen?.().catch(() => {});
+const box = $('.deckbox'), fsBtn = $('.fs');
+const nativeFs = () => document.fullscreenElement || document.webkitFullscreenElement;
+const syncFs = () => {
+  const on = Boolean(nativeFs()) || box.classList.contains('is-fs');
+  fsBtn.textContent = on ? 'Exit full screen' : 'Full screen';
+  fsBtn.setAttribute('aria-pressed', String(on));
+  document.body.classList.toggle('is-fs-open', box.classList.contains('is-fs'));
+  requestAnimationFrame(fit);
+};
+const setPseudoFs = on => { box.classList.toggle('is-fs', on); syncFs(); };
+const toggleFs = () => {
+  if (box.classList.contains('is-fs')) return setPseudoFs(false);
+  if (nativeFs()) {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    return exit?.call(document);
+  }
+  const req = box.requestFullscreen || box.webkitRequestFullscreen;
+  if (!req) return setPseudoFs(true);
+  try {
+    const p = req.call(box);
+    if (p && typeof p.catch === 'function') p.catch(() => setPseudoFs(true));
+  } catch {
+    setPseudoFs(true);
+  }
+};
+fsBtn.onclick = toggleFs;
+document.addEventListener('fullscreenchange', syncFs);
+document.addEventListener('webkitfullscreenchange', syncFs);
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(i + 1); }
+  if (e.key === 'Escape' && box.classList.contains('is-fs')) { e.preventDefault(); setPseudoFs(false); }
+  else if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(i + 1); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(i - 1); }
   else if (e.key === ' ' && !e.target.closest('button,a,select')) { e.preventDefault(); $('.play').click(); }
   else if (e.key === 'n') $('.nb').click();
