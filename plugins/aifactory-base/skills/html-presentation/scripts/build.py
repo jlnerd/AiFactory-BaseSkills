@@ -24,7 +24,9 @@ import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[2] / "experiment-report" / "scripts"))
+sys.path.append(str(Path(__file__).resolve().parents[2] / "text-to-speech" / "scripts"))
 import docs_theme  # noqa: E402
+from pages import _maths as _clean_tex_math  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 TEMPLATE = Path(".claude/presentation/template.json")
@@ -148,27 +150,26 @@ def _clean_spoken_markdown(text: str, clean_latex: bool = True) -> str:
     text = re.sub(r"(?<!\w)@[A-Za-z0-9:_-]+", "", text)
     # Markdown links [label](url) -> label
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
-    # Unwrap simple LaTeX text wrappers and math delimiters
-    text = re.sub(r"\\(?:text|mathrm|mathit|mathbf)\{([^{}]*)\}", r"\1", text)
-    text = re.sub(r"\\(?:,|;|!|quad)", " ", text)
-    text = re.sub(r"\\sim\b", "approximately ", text)
+    # Drop display-math blocks (raw LaTeX equations shouldn't be read aloud verbatim).
+    text = re.sub(r"\$\$.*?\$\$", " ", text, flags=re.S)
     if clean_latex:
-        text = re.sub(r"\\approx\b", "approximately ", text)
-    text = re.sub(r"\\times\b", " times ", text)
-    if clean_latex:
-        text = re.sub(r"\\cdot\b", " times ", text)
-        text = re.sub(r"\\pm\b", "plus or minus ", text)
-    text = re.sub(r"\\ge\b", "at least ", text)
-    text = re.sub(r"\\le\b", "at most ", text)
-    text = re.sub(r"\\to\b", " to ", text)
-    text = re.sub(r"\\mu\b", "micro", text)
-    if clean_latex:
-        text = re.sub(r"\\(lambda|Delta|alpha|beta|gamma|theta|eta|sigma|omega|pi|Omega)\b", r"\1", text)
-    text = re.sub(r"\$([^$]+)\$", r"\1", text)
-    # Strip remaining HTML tags and Markdown emphasis/list markers
+        # Convert inline LaTeX math spans via the shared text-to-speech cleaner.
+        text = re.sub(r"(?<![$\\\w])\$(?![\s$])([^$\n]+?)(?<![\s\\])\$(?![\w$])",
+                      _clean_tex_math, text)
+        # Strip any stray escaped punctuation/spacing outside math delimiters.
+        text = text.replace("{,}", ",").replace(r"\%", "%").replace(r"\$", "$")
+        text = re.sub(r"\\(?:quad|qquad|[,;:! ])", " ", text)
+        text = re.sub(r"\\(?:text|mathrm|mathit|mathbf|operatorname)\{([^{}]*)\}", r"\1", text)
+    else:
+        text = re.sub(r"\\(?:text|mathrm|mathit|mathbf)\{([^{}]*)\}", r"\1", text)
+        text = re.sub(r"\\(?:,|;|!|quad)", " ", text)
+        text = re.sub(r"\$([^$]+)\$", r"\1", text)
+    # Strip remaining HTML tags, list markers, backticks, asterisks, and edge underscores only
+    # (preserving underscores inside identifiers/filenames like scaling_bounds.json).
     text = re.sub(r"<[^>]+>", " ", text)
     text = re.sub(r"^\s*(?:[-*+]|\d+\.)\s+", "", text, flags=re.M)
-    text = re.sub(r"[`*_]{1,3}", "", text)
+    text = re.sub(r"(?<!\w)__?(?=\S)|(?<=\S)__?(?!\w)", "", text)
+    text = re.sub(r"[`*]+", "", text)
     text = html.unescape(text)
     return " ".join(text.split())
 

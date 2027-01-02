@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10,<3.14"
-# dependencies = ["kokoro-onnx==0.6.1", "numpy>=1.26"]
+# dependencies = ["kokoro-onnx==0.6.1", "numpy>=1.26", "pyyaml>=6"]
 # ///
 """Voice a deck's presenter notes, one MP3 per slide with a cue time per sentence.
 
