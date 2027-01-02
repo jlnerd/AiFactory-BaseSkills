@@ -127,7 +127,7 @@ def load_cast(deck_dir: Path | None, meta: dict) -> dict:
     return parse_cast_yaml(path.read_text("utf-8"))
 
 
-def _clean_spoken_markdown(text: str) -> str:
+def _clean_spoken_markdown(text: str, clean_latex: bool = True) -> str:
     """Convert a Markdown prose block into clean spoken text."""
     # Remove HTML wrapper blocks like <div class="paper-meta">...</div>
     text = re.sub(r"<div\b[^>]*>.*?</div>", " ", text, flags=re.S | re.I)
@@ -152,15 +152,18 @@ def _clean_spoken_markdown(text: str) -> str:
     text = re.sub(r"\\(?:text|mathrm|mathit|mathbf)\{([^{}]*)\}", r"\1", text)
     text = re.sub(r"\\(?:,|;|!|quad)", " ", text)
     text = re.sub(r"\\sim\b", "approximately ", text)
-    text = re.sub(r"\\approx\b", "approximately ", text)
+    if clean_latex:
+        text = re.sub(r"\\approx\b", "approximately ", text)
     text = re.sub(r"\\times\b", " times ", text)
-    text = re.sub(r"\\cdot\b", " times ", text)
-    text = re.sub(r"\\pm\b", "plus or minus ", text)
+    if clean_latex:
+        text = re.sub(r"\\cdot\b", " times ", text)
+        text = re.sub(r"\\pm\b", "plus or minus ", text)
     text = re.sub(r"\\ge\b", "at least ", text)
     text = re.sub(r"\\le\b", "at most ", text)
     text = re.sub(r"\\to\b", " to ", text)
     text = re.sub(r"\\mu\b", "micro", text)
-    text = re.sub(r"\\(lambda|Delta|alpha|beta|gamma|theta|eta|sigma|omega|pi|Omega)\b", r"\1", text)
+    if clean_latex:
+        text = re.sub(r"\\(lambda|Delta|alpha|beta|gamma|theta|eta|sigma|omega|pi|Omega)\b", r"\1", text)
     text = re.sub(r"\$([^$]+)\$", r"\1", text)
     # Strip remaining HTML tags and Markdown emphasis/list markers
     text = re.sub(r"<[^>]+>", " ", text)
@@ -177,20 +180,20 @@ def _section_key(heading: str) -> str:
     return m.group(1) if m else clean
 
 
-def parse_transcript(text: str) -> list[dict]:
+def parse_transcript(text: str, clean_latex: bool = True) -> list[dict]:
     """Split a Markdown transcript/paper into ordered sections with cleaned spoken text."""
     text = re.sub(r"^---\s*\n.*?\n---\s*\n", "", text, count=1, flags=re.S)
     matches = list(re.finditer(r"^(#{1,6})\s+(.+?)\s*$", text, flags=re.M))
     if not matches:
-        spoken = _clean_spoken_markdown(text)
+        spoken = _clean_spoken_markdown(text, clean_latex=clean_latex)
         return [{"level": 1, "heading": "Document", "key": "Document",
                  "text": spoken, "words": len(spoken.split())}] if spoken else []
     sections = []
     for idx, m in enumerate(matches):
         start = m.end()
         end = matches[idx + 1].start() if idx + 1 < len(matches) else len(text)
-        heading = _clean_spoken_markdown(m.group(2))
-        spoken = _clean_spoken_markdown(text[start:end])
+        heading = _clean_spoken_markdown(m.group(2), clean_latex=clean_latex)
+        spoken = _clean_spoken_markdown(text[start:end], clean_latex=clean_latex)
         sections.append({
             "level": len(m.group(1)),
             "heading": heading,
@@ -360,7 +363,7 @@ def parse(source: str, deck_dir: Path | None = None) -> tuple[dict, list[dict], 
         if not src_path.is_file():
             raise DeckError(f"missing source transcript: {meta['source']}")
         raw_source = src_path.read_text("utf-8")
-        transcript_sections = parse_transcript(raw_source)
+        transcript_sections = parse_transcript(raw_source, clean_latex=meta.get("clean_latex", True))
         source_tables = parse_tables(raw_source)
     slides = []
     used_keys: list[str] = []
@@ -710,6 +713,10 @@ def build(deck_dir: Path, style: str | None = None, out: Path | None = None,
     if missing:
         print(f"warning: slides {missing} are not narrated; run narrate.py", file=sys.stderr)
 
+    deck_css = (ASSETS / "engine/deck.css").read_text("utf-8")
+    for w in check_slide_markup(slides, deck_css):
+        print(f"warning: {w}", file=sys.stderr)
+
     # Inline theme-aware SVGs so parent light/dark mode selectors apply live
     def inline_repl(m: re.Match) -> str:
         ref = m.group(2)
@@ -722,9 +729,6 @@ def build(deck_dir: Path, style: str | None = None, out: Path | None = None,
     for slide in slides:
         slide["body"] = IMG_TAG.sub(inline_repl, slide["body"])
 
-    deck_css = (ASSETS / "engine/deck.css").read_text("utf-8")
-    for w in check_slide_markup(slides, deck_css):
-        print(f"warning: {w}", file=sys.stderr)
     for w in check_reference_coverage(slides):
         print(f"warning: {w}", file=sys.stderr)
 
