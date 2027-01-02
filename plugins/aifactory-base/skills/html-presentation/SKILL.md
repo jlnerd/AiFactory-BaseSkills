@@ -70,6 +70,9 @@ pronunciations, or figures, point `deck-meta` at the canonical source and option
 - When publishing to GitHub Pages, verify the built output path (`--out docs/public/presentations/<slug>`
   if `template.json` sets `publish.path` to `"presentations/"`), and push all generated
   `media/*.mp3` and `media/*.svg` files to `gh-pages` even if `.gitignore` excludes MP3s on `main`.
+- Built-in player controls include a persistent playback speed selector (`0.75×`–`2×`,
+  `preservesPitch = true`, saved in `localStorage` under `deck-speed`).
+- `build.py` runs a static slide-markup check warning on any CSS class not defined in `deck.css`.
 
 ## 5. Build and check
 

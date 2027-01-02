@@ -42,4 +42,9 @@
 | `count` | countdown bar for a guess |
 | `ph` | placeholder box in the examples; replace it before delivering |
 
+- **Use only classes defined above** (do not invent classes like `card`, `cols`, `fig-wrap`, `kpis`,
+  `sub`, or `meta`). `build.py` checks slide markup against `deck.css` and warns on unknown classes.
+- Before binding any external SVG figure, read its `aria-label` or title to confirm it matches the
+  slide section, and place the `<img>` directly inside `<section>` (not inside an unstyled wrapper).
+
 Complete decks to read: [references/examples/](examples/).
