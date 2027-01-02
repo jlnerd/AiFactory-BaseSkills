@@ -72,12 +72,14 @@ Follow wayfinder's "Chart the map", with these changes. The first
 `plan-through-questioning` round must settle:
 
 - the research question, the contribution hoped for, and what would falsify it;
-- the venue and deadline — **default to recommending targeting arXiv** (as the
-  recommended option in the questioning round, noting candidate category,
-  endorsement status, abstract limit, and AI-disclosure policy, while offering
-  other venues or docs-only as alternatives); **read the venue's current
-  instructions now** (start from [references/venues.md](references/venues.md),
-  which goes stale);
+- the venue and deadline — **prompt the user to pick a preprint location (or
+  a conference/journal or docs-only), recommending the best fit dynamically**
+  based on domain, paper type (original research vs. review/survey), and
+  endorsement status (do not default to arXiv blindly). Show a concise
+  side-by-side comparison covering endorsement, AI policy, DOI/license,
+  moderation, and current availability (starting from
+  [references/venues.md](references/venues.md), which goes stale); **read the
+  chosen venue's live instructions now**;
 - where compute runs and its cost cap, which data may be used and its licence;
 - who the authors are, and what the user already has (code, results, drafts);
 - **the bar for done**: by default the exit bar in section 5.
@@ -99,6 +101,12 @@ Run at least three rounds of `research` tickets, each building on the last
 2. **Attack the novelty:** agents told to find the paper that already did this.
 3. **Method scrutiny:** how strong papers on this question are evaluated, what
    reviewers reject, which baselines and ablations are expected, statistics needed.
+
+Search both broad scholarly indexes (OpenAlex, Crossref, Semantic Scholar) and
+topic-relevant open-access preprint platforms (arXiv plus Zenodo, OSF Preprints,
+HAL, Cryptology ePrint Archive, bioRxiv/medRxiv, ChemRxiv, TechRxiv, engrXiv,
+Preprints.org, SSRN, or RePEc/MPRA as the topic warrants), recording every
+platform searched—or skipped and why—in `literature/search-log.md`.
 
 **Before the go nothing is committed:** research sub-agents do not write files.
 Notes, search log, draft claims and protocol go in ticket comments, and the
@@ -230,4 +238,4 @@ Simulated reviewers are not peer review. Never say the paper will be accepted.
 `pandoc` (citations and MathML), experiment-report's and text-to-speech's tools, and
 Chromium with Playwright for the render check and PDF export. No LaTeX. The
 checkers need Python and pandoc; `check_citations.py` also needs network access
-to Crossref, arXiv and OpenAlex.
+to Crossref, DataCite, arXiv, HAL, IACR ePrint, and OpenAlex.

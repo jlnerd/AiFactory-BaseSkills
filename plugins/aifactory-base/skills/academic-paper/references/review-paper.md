@@ -27,10 +27,12 @@ By default, run a research-review paper through a **wayfinder map** (GitHub
 tickets, delegation, and go gate). Always ask the user first
 (`AskUserQuestion` in Claude Code or `ask_question` in Antigravity) so they can
 opt out of the map and run directly under one brief with writer and independent
-reviewer sub-agents. During the opening questioning round, **default to
-recommending targeting arXiv** (noting candidate category, endorsement,
-abstract length, and AI-disclosure policy) while letting the user pick another
-venue or a docs-only review.
+reviewer sub-agents. During the opening questioning round, **prompt the user to pick a preprint
+location (or another venue or docs-only review), recommending the best fit
+dynamically** based on domain, paper type (survey/synthesis vs. empirical), and
+endorsement status, and highlighting the differences in a concise comparison
+table (endorsement, AI policy, DOI/license, moderation, current availability)
+from [venues.md](venues.md).
 
 ## The brief
 
@@ -39,6 +41,10 @@ it. It carries: the question and scope of that paper; the structure below; the
 evidence rules; where earlier notes and saved downloads live; the output paths;
 and a final-message limit (about 250 words). Rules to put in it:
 
+- Search both broad scholarly indexes (OpenAlex, Crossref, Semantic Scholar) and
+  topic-relevant open-access preprint platforms per
+  [literature.md](literature.md); record every platform searched or skipped in
+  the search log.
 - Every factual claim has a source the writer opened. Each reference says how
   much was read: full text, abstract only, extract, second-hand, or not opened.
 - Never invent a source, quote or number. Quote only from text on screen.
