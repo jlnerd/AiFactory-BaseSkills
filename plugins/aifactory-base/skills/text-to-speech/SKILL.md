@@ -42,19 +42,31 @@ It prints the entries the notes file still needs, ready to paste, each with the 
 
 A note is kept until its block changes. Then `pending` asks again.
 
-## 3. Voices
+## 3. Voices and pronunciations
 
 Without `audio/cast.yml`, one narrator reads. For characters, follow the cast step in
 [audiobook](../audiobook/SKILL.md): same file, same rules. Characters are for dialogue and speaker
 labels. Quotes from real people in an article stay with the narrator, and never imitate a real
-person's voice. Add `pronounce: { Name: how to say it }` for names a voice would mangle.
+person's voice.
+
+Audio-only normalization runs automatically before synthesis (transcripts keep the original text):
+
+- Approximation marks before numbers: `~1.3 years` -> `approximately 1.3 years`, `≈10` -> `approximately 10`.
+- Roman-numeral compounds: `III-Nitride` -> `3 nitride`, `III-V` -> `3 5`, `II-VI` -> `2 6`.
+- Units after numbers: `550 nm` -> `550 nanometers`, `1 nm` -> `1 nanometer`, `10 µm` -> `10 micrometers`.
+- Shared acronym and term readings in `scripts/pronunciations.yml`.
+
+Add `pronounce: { Name: how to say it }` in `audio/cast.yml` for repo-specific names or acronyms;
+entries there always override the shared index and built-in rules. Add broadly reusable acronyms and
+units directly to `scripts/pronunciations.yml`.
 
 ## 4. Record
 
 ```bash
-uv run <skill>/scripts/tts.py show   docs/guide.md   # read this over once
+uv run <skill>/scripts/tts.py show   docs/guide.md            # read this over once (transcript text)
+uv run <skill>/scripts/tts.py show   docs/guide.md --spoken   # preview normalized text sent to TTS
 uv run <skill>/scripts/tts.py render docs/guide.md
-uv run <skill>/scripts/tts.py status docs/*.md       # what is missing or out of date
+uv run <skill>/scripts/tts.py status docs/*.md                # what is missing or out of date
 ```
 
 The default engine is local and free (Kokoro, needing `ffmpeg` and `uv`, with a 350 MB model

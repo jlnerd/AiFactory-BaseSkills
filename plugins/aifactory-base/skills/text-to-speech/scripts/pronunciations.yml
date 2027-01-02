@@ -1,0 +1,241 @@
+# Shared spoken-word pronunciation index for text-to-speech, audiobook, podcast,
+# and html-presentation narration.
+#
+# Audio-only: transcripts always keep the original written text.
+# Entries in a repository's `audio/cast.yml` under `pronounce:` override these defaults.
+
+# Units expanded when immediately following a number (e.g., "550 nm" -> "550 nanometers",
+# "1 nm" -> "1 nanometer"). Each entry is [singular, plural].
+units:
+  # Length
+  fm: [femtometer, femtometers]
+  pm: [picometer, picometers]
+  nm: [nanometer, nanometers]
+  "μm": [micrometer, micrometers]
+  "µm": [micrometer, micrometers]
+  um: [micrometer, micrometers]
+  mm: [millimeter, millimeters]
+  cm: [centimeter, centimeters]
+  km: [kilometer, kilometers]
+  "Å": [angstrom, angstroms]
+  # Area & inverse length / density
+  "cm⁻¹": [inverse centimeter, inverse centimeters]
+  "cm⁻³": [per cubic centimeter, per cubic centimeter]
+  "cm⁻²": [per square centimeter, per square centimeter]
+  "cm²": [square centimeter, square centimeters]
+  "mm²": [square millimeter, square millimeters]
+  "μm²": [square micrometer, square micrometers]
+  "µm²": [square micrometer, square micrometers]
+  "m²": [square meter, square meters]
+  # Time
+  fs: [femtosecond, femtoseconds]
+  ps: [picosecond, picoseconds]
+  ns: [nanosecond, nanoseconds]
+  "μs": [microsecond, microseconds]
+  "µs": [microsecond, microseconds]
+  us: [microsecond, microseconds]
+  ms: [millisecond, milliseconds]
+  # Frequency
+  Hz: [hertz, hertz]
+  kHz: [kilohertz, kilohertz]
+  MHz: [megahertz, megahertz]
+  GHz: [gigahertz, gigahertz]
+  THz: [terahertz, terahertz]
+  # Optical & electrical power / current / voltage / energy
+  pW: [picowatt, picowatts]
+  nW: [nanowatt, nanowatts]
+  "μW": [microwatt, microwatts]
+  "µW": [microwatt, microwatts]
+  uW: [microwatt, microwatts]
+  mW: [milliwatt, milliwatts]
+  kW: [kilowatt, kilowatts]
+  MW: [megawatt, megawatts]
+  GW: [gigawatt, gigawatts]
+  pA: [picoamp, picoamps]
+  nA: [nanoamp, nanoamps]
+  "μA": [microamp, microamps]
+  "µA": [microamp, microamps]
+  uA: [microamp, microamps]
+  mA: [milliamp, milliamps]
+  kA: [kiloamp, kiloamps]
+  nV: [nanovolt, nanovolts]
+  "μV": [microvolt, microvolts]
+  "µV": [microvolt, microvolts]
+  uV: [microvolt, microvolts]
+  mV: [millivolt, millivolts]
+  kV: [kilovolt, kilovolts]
+  MV: [megavolt, megavolts]
+  meV: [millielectronvolt, millielectronvolts]
+  eV: [electronvolt, electronvolts]
+  keV: [kiloelectronvolt, kiloelectronvolts]
+  MeV: [megaelectronvolt, megaelectronvolts]
+  GeV: [gigaelectronvolt, gigaelectronvolts]
+  TeV: [teraelectronvolt, teraelectronvolts]
+  "mΩ": [milliohm, milliohms]
+  "kΩ": [kilohm, kilohms]
+  "MΩ": [megohm, megohms]
+  "GΩ": [gigohm, gigohms]
+  "Ω": [ohm, ohms]
+  dBm: [decibel-milliwatt, decibel-milliwatts]
+  dB: [decibel, decibels]
+  # Data & rates
+  kbps: [kilobits per second, kilobits per second]
+  Mbps: [megabits per second, megabits per second]
+  Gbps: [gigabits per second, gigabits per second]
+  Tbps: [terabits per second, terabits per second]
+  kbit: [kilobit, kilobits]
+  Mbit: [megabit, megabits]
+  Gbit: [gigabit, gigabits]
+  KB: [kilobyte, kilobytes]
+  MB: [megabyte, megabytes]
+  GB: [gigabyte, gigabytes]
+  TB: [terabyte, terabytes]
+  Gbp: [gigabase pair, gigabase pairs]
+  kb: [kilobase, kilobases]
+  Mb: [megabase, megabases]
+  # Mass, volume, pressure, temperature
+  ng: [nanogram, nanograms]
+  "μg": [microgram, micrograms]
+  "µg": [microgram, micrograms]
+  ug: [microgram, micrograms]
+  mg: [milligram, milligrams]
+  kg: [kilogram, kilograms]
+  "μL": [microliter, microliters]
+  "µL": [microliter, microliters]
+  uL: [microliter, microliters]
+  mL: [milliliter, milliliters]
+  mPa: [millipascal, millipascals]
+  kPa: [kilopascal, kilopascals]
+  MPa: [megapascal, megapascals]
+  GPa: [gigapascal, gigapascals]
+  "°C": [degrees Celsius, degrees Celsius]
+  "°F": [degrees Fahrenheit, degrees Fahrenheit]
+
+# Acronyms, materials, and technical terms (exact case, whole-word matching).
+terms:
+  # Semiconductor lasers, optics & photonics
+  VCSEL: vix-ell
+  VCSELs: vix-ells
+  VCSELSim: vix-ell sim
+  PCSEL: P C S E L
+  PCSELs: P C S E Ls
+  CGSEL: C G S E L
+  EEL: E E L
+  EELs: E E Ls
+  OPSL: O P S L
+  ECDL: E C D L
+  DBR: D B R
+  DBRs: D B Rs
+  LED: L E D
+  LEDs: L E Ds
+  LD: L D
+  LDs: L Ds
+  QW: quantum well
+  QWs: quantum wells
+  InGaN: in-gan
+  AlGaN: al-gan
+  AlInN: al-in-N
+  GaN: G A N
+  GaAs: gas
+  AlGaAs: al-gas
+  InP: I N P
+  AlN: al-N
+  SiN: silicon nitride
+  "SiO₂": silicon dioxide
+  WPE: W P E
+  RIN: R I N
+  SMSR: S M S R
+  PER: P E R
+  SHG: S H G
+  DUVRR: D U V R R
+  UWOC: U W O C
+  LiDAR: lie-dar
+  SiPM: silicon P M
+  PMT: P M T
+  APC: A P C
+  EQE: E Q E
+  FWHM: full width at half maximum
+  TRL: T R L
+  SWaP: swap
+  BOM: B O M
+  TEC: T E C
+  DMD: D M D
+  PIC: P I C
+  PICs: P I Cs
+  AMO: A M O
+  DOAS: D O A S
+  CRDS: C R D S
+  CW: C W
+  MOCVD: M O C V D
+  MBE: M B E
+  ICP: I C P
+  RIE: R I E
+  ALD: A L D
+  PECVD: P E C V D
+  AFM: A F M
+  SEM: S E M
+  TEM: T E M
+  XRD: X R D
+  # Simulation, physics & math
+  FEM: F E M
+  FDTD: F D T D
+  TMM: T M M
+  ODE: O D E
+  PDE: P D E
+  CAD: C A D
+  COMSOL: com-sol
+  # Biology & genomics
+  DNA: D N A
+  RNA: R N A
+  mRNA: M R N A
+  PCR: P C R
+  iPSC: i P S C
+  iPSCs: i P S Cs
+  # Software, AI & computing
+  AI: A I
+  ML: M L
+  LLM: L L M
+  LLMs: L L Ms
+  RL: R L
+  GPU: G P U
+  GPUs: G P Us
+  CPU: C P U
+  CPUs: C P Us
+  API: A P I
+  APIs: A P Is
+  CLI: C L I
+  SDK: S D K
+  IDE: I D E
+  IDEs: I D Es
+  URL: U R L
+  URLs: U R Ls
+  UI: U I
+  UX: U X
+  PR: P R
+  PRs: P Rs
+  CI: C I
+  CD: C D
+  HTML: H T M L
+  CSS: C S S
+  YAML: yam-el
+  JSON: jay-son
+  TOML: tom-el
+  SQL: sequel
+  HTTP: H T T P
+  HTTPS: H T T P S
+  SSH: S S H
+  DNS: D N S
+  TCP: T C P
+  UDP: U D P
+  PDF: P D F
+  SVG: S V G
+  PNG: P N G
+  MP3: M P 3
+  PCM: P C M
+  TTS: T T S
+  README: read me
+  # Standards & organizations
+  NIST: nist
+  IEEE: I triple E
+  NASA: nasa
+  FDA: F D A

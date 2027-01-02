@@ -150,6 +150,9 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("--dialogue", action=argparse.BooleanOptionalAction, default=None,
                              help="ask who speaks each quoted line (default: when the cast has "
                                   "characters)")
+        if name == "show":
+            command.add_argument("--spoken", action="store_true",
+                                 help="preview the normalized text sent to the voice engine")
         if name == "render":
             command.add_argument("--skip-pending", action="store_true",
                                  help="record without the missing explanations")
@@ -172,8 +175,13 @@ def main(argv: list[str] | None = None) -> int:
         failed = 0
         for page in args.pages:
             if args.command == "show":
-                print(build(page, args.audio, cast, args.dialogue, args.paper,
-                            args.references).script)
+                made = build(page, args.audio, cast, args.dialogue, args.paper, args.references)
+                if args.spoken:
+                    script = speech.parse(made.script, cast)
+                    for turn in script.turns:
+                        print(f"{turn.speaker}: {speech.spoken(turn.text, cast.pronounce)}")
+                else:
+                    print(made.script)
             elif args.command == "pending":
                 made = build(page, args.audio, cast, args.dialogue, args.paper, args.references)
                 failed += bool(made.pending)
