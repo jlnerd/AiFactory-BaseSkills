@@ -261,6 +261,16 @@ class DetailedModeTest(unittest.TestCase):
         self.assertIn("coverage: 2/3 sections", err.getvalue())
         self.assertIn("media/ext-", out_html.read_text())
 
+    def test_playback_speed_control_is_rendered(self):
+        deck_html = '<section class="t-title"><h1>Hi</h1><aside class="notes">Hello.</aside></section>'
+        (self.deck / "deck.html").write_text(deck_html)
+        with contextlib.redirect_stderr(io.StringIO()):
+            out_html = build.build(self.deck, paper=True).read_text()
+        self.assertIn('class="spd" aria-label="Playback speed"', out_html)
+        self.assertIn('value="1.5"', out_html)
+        self.assertIn('audio.playbackRate = speed', out_html)
+        self.assertIn('audio.preservesPitch = true', out_html)
+
 
 if __name__ == "__main__":
     unittest.main()
