@@ -157,12 +157,38 @@ TEX = {"times": "times", "cdot": "times", "le": "at most", "leq": "at most", "ge
        "to": "to", "rightarrow": "to", "sum": "the sum of", "infty": "infinity"}
 
 
+_SUPER_EXP = {"-1": "⁻¹", "-2": "⁻²", "-3": "⁻³", "2": "²", "3": "³"}
+
+
 def _maths(match: re.Match) -> str:
-    """Inline TeX as words: Greek letters and common operators, markup dropped."""
-    text = re.sub(r"\\(?:mathrm|mathbf|mathit|text|operatorname)\b", "", match[1])
+    """Inline TeX as clean text: Greek letters, units, degrees, and common operators."""
+    text = match[1]
+    # LaTeX thousands separators and escaped punctuation / spacing
+    text = text.replace("{,}", ",").replace(r"\%", "%").replace(r"\$", "$")
+    text = re.sub(r"\\(?:quad|qquad|[,;:! ])", " ", text)
+    # Unwrap \text{...}, \mathrm{...}, etc.
+    text = re.sub(r"\\(?:mathrm|mathbf|mathit|text|operatorname)\{([^}]*)\}", r"\1", text)
+    text = re.sub(r"\\(?:mathrm|mathbf|mathit|text|operatorname)\b", "", text)
+    # Degree symbols: ^\circ C -> °C, ^\circ F -> °F, standalone ^\circ -> °
+    text = re.sub(r"\^(?:\{\s*\\circ\s*\}|\\circ)\s*([CF])(?![A-Za-z])", r"°\1", text)
+    text = re.sub(r"\^(?:\{\s*\\circ\s*\}|\\circ)", "°", text)
+    # Micro prefix glued to SI base unit: \mu m -> µm, \mu s -> µs, \mu W -> µW
+    text = re.sub(r"\\mu\s*([msWAVgLFHJTNKΩ])(?![A-Za-z])", r"µ\1", text)
+    text = re.sub(r"\\mu(?![A-Za-z])", "µ", text)
+    # Unit exponents like cm^{-1}, cm^{-3}, cm^2 -> cm⁻¹, cm⁻³, cm²
+    text = re.sub(
+        r"([A-Za-zµμΩ]+)\^(?:\{(-?[123])\}|([23]))(?![0-9])",
+        lambda m: m[1] + _SUPER_EXP.get(m[2] or m[3], f"^{m[2] or m[3]}"),
+        text,
+    )
     text = re.sub(r"\\([A-Za-z]+)", lambda m: f" {TEX.get(m[1], m[1])} ", text)
     text = text.replace("=", " equals ").replace("<", " less than ").replace(">", " greater than ")
-    return " ".join(re.sub(r"[{}\\]", "", text.replace("^", " to the ").replace("_", " ")).split())
+    text = re.sub(r"[{}\\]", "", text.replace("^", " to the ").replace("_", " "))
+    text = " ".join(text.split())
+    text = re.sub(r"\s+(°[CF]?|%)", r"\1", text)
+    text = re.sub(r"(\d)\s+°([CF])(?![A-Za-z])", r"\1 °\2", text)
+    text = re.sub(r"(\d)\s+(µ[msWAVgLFHJTNKΩ])(?![A-Za-z])", r"\1 \2", text)
+    return text
 
 
 def paper_text(text: str, strip_references_section: bool = True) -> str:

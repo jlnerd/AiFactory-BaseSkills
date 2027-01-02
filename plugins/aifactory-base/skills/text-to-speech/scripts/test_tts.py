@@ -471,6 +471,40 @@ class SpokenNormalizationTest(unittest.TestCase):
                                       str(noisy_page)])
             self.assertEqual(rc_strict, 1)
 
+    @needs_yaml
+    def test_inline_latex_cleanup_and_backslash_rejection(self):
+        doc = (
+            "# Paper\n\n"
+            r"WPE hit $13.4\%$ ($3\,\mu\mathrm{m}$, $\eta_d = 64.6\%$, "
+            r"$\alpha_i = 11 \pm 6\text{ cm}^{-1}$), $3.9^\circ$ and $65\text{ }^\circ\text{C}$, "
+            r"$10{,}000\text{ h}$, and $5\,\mu\mathrm{s}$."
+        )
+        found = pages.markdown_blocks(doc, paper=True)
+        transcript = pages.speakable(found[1].text)
+        self.assertEqual(
+            transcript,
+            "WPE hit 13.4% (3 µm, eta d equals 64.6%, alpha i equals 11 plus or minus 6 cm⁻¹), "
+            "3.9° and 65°C, 10,000 h, and 5 µs.",
+        )
+        spoken = speech.spoken(transcript)
+        self.assertEqual(
+            spoken,
+            "W P E hit 13.4% (3 micrometers, eta d equals 64.6%, alpha i equals 11 plus or minus "
+            "6 inverse centimeters), 3.9 degrees and 65 degrees Celsius, 10,000 h, and "
+            "5 microseconds.",
+        )
+        self.assertNotIn("\\", spoken)
+        # Standalone degree singular vs plural
+        self.assertEqual(speech.spoken("1° and 3.9° and 25 °C"),
+                         "1 degree and 3.9 degrees and 25 degrees Celsius")
+        # Raw backslashes are flagged by audit_text and rejected by parse()
+        self.assertIn("\\", speech.audit_text(r"13.4\% and 3 \mum")["symbols"])
+        with self.assertRaisesRegex(speech.ScriptError, "backslash"):
+            speech.parse(
+                "---\ntitle: T\nsource: s.md\n---\nNarrator: 13.4\\%\n",
+                tts.cast_for(Path("nonexistent-audio-dir")),
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

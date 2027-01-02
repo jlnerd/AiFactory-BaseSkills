@@ -91,6 +91,7 @@ UNSPEAKABLE = [
     (re.compile(r"[`*#]|__"), "Markdown markup"),
     (re.compile(r"\[[^\]]*\]"), "a [bracketed] stage direction or placeholder"),
     (re.compile(r"</?[A-Za-z][^>]*>"), "an XML or HTML tag"),
+    (re.compile(r"\\"), "a backslash / raw LaTeX command"),
 ]
 
 
@@ -193,7 +194,8 @@ _AUDIT_STOP_WORDS = {
     "bits", "byte", "ohm", "ohms", "watt", "amp", "volt", "bar", "mol", "ppm", "ppb", "rpm",
     "fps", "dpi", "ppi", "cal", "kcal", "px", "pt", "em", "hr", "hrs",
 }
-_AUDIT_SYMBOL = re.compile(r"[~≈±×≤≥≪≫µμΩ°§→←∞\u0370-\u03ff\u2070-\u209f\u00b2\u00b3\u00b9]")
+_BARE_DEGREE = re.compile(r"(?<![A-Za-z0-9_])(-?\d+(?:,\d{3})*(?:\.\d+)?)[ \t]*°(?![CF]\b|[A-Za-z])")
+_AUDIT_SYMBOL = re.compile(r"[\\~≈±×≤≥≪≫µμΩ°§→←∞\u0370-\u03ff\u2070-\u209f\u00b2\u00b3\u00b9]")
 _AUDIT_ALL_CAPS = re.compile(r"(?<!\w)[A-Z]{2,}(?:s)?(?!\w)")
 _AUDIT_MIXED_TECH = re.compile(
     r"(?<!\w)(?:[A-Za-z]+[0-9]+[A-Za-z0-9_-]*|[A-Za-z]*[a-z][A-Z][A-Za-z0-9]*)(?!\w)"
@@ -388,6 +390,10 @@ def _normalize_grammars(text: str, range_unit_re: re.Pattern, unit_re: re.Patter
         return m.group(0) if word is None else f"{number} {word}"
 
     text = unit_re.sub(unit_sub, text)
+    text = _BARE_DEGREE.sub(
+        lambda m: f"{m.group(1)} {'degree' if _is_one(m.group(1)) else 'degrees'}",
+        text,
+    )
     return text
 
 
