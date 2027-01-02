@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import difflib
+import functools
 import hashlib
 import json
 import os
@@ -93,12 +94,133 @@ UNSPEAKABLE = [
 ]
 
 
-def spoken(text: str, pronounce: dict[str, str]) -> str:
-    """Apply pronunciation respellings (audio only; the transcript keeps the original)."""
+PRONUNCIATIONS_PATH = Path(__file__).resolve().parent / "pronunciations.yml"
+ROMAN_VALUES = {"I": "1", "II": "2", "III": "3", "IV": "4", "V": "5", "VI": "6", "VII": "7",
+                "VIII": "8"}
+_ROMAN_PART = r"(?:VIII|VII|VI|IV|V|III|II|I)"
+_COMPOUND_WORDS = (
+    r"nitrides?|arsenides?|phosphides?|antimonides?|oxides?|sulfides?|selenides?|tellurides?|"
+    r"halides?|chalcogenides?|semiconductors?|alloys?"
+)
+_ELEMENTS = r"(?:N|P|As|Sb|Bi|O|S|Se|Te)"
+_TILDE_APPROX = re.compile(r"(?<!\w)~[ \t]*(?=[+\-−$£€¥]?(?:\d|\.\d))")
+_APPROX_SIGN = re.compile(r"≈[ \t]*")
+_ROMAN_WORD = re.compile(
+    rf"(?<!\w)(VIII|VII|VI|IV|V|III|II)[-\u2013]({_COMPOUND_WORDS})(?!\w)", re.I
+)
+_ROMAN_CHAIN = re.compile(
+    rf"(?<!\w)({_ROMAN_PART}(?:[-\u2013]{_ROMAN_PART})+)(s?)(?!\w)"
+)
+_ROMAN_ELEMENT = re.compile(
+    rf"(?<!\w)(VIII|VII|VI|IV|V|III|II)[-\u2013]({_ELEMENTS})(?!\w)"
+)
+
+
+@functools.lru_cache(maxsize=1)
+def load_pronunciations() -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
+    """Load the shared units and terms index from pronunciations.yml."""
+    if not PRONUNCIATIONS_PATH.is_file():
+        return {}, {}
+    try:
+        import yaml
+    except ImportError:
+        return {}, {}
+    data = yaml.safe_load(PRONUNCIATIONS_PATH.read_text("utf-8")) or {}
+    units: dict[str, tuple[str, str]] = {}
+    for key, val in (data.get("units") or {}).items():
+        if isinstance(val, (list, tuple)) and len(val) == 2:
+            units[str(key)] = (str(val[0]), str(val[1]))
+    terms = {str(k): str(v) for k, v in (data.get("terms") or {}).items()}
+    return units, terms
+
+
+def _key_pattern(keys: dict[str, str]) -> re.Pattern:
+    parts = []
+    for k in sorted(keys, key=len, reverse=True):
+        esc = re.escape(k)
+        left = r"(?<!\w)" if re.match(r"\w", k) else ""
+        right = r"(?!\w)" if re.search(r"\w$", k) else ""
+        parts.append(f"{left}{esc}{right}")
+    return re.compile("|".join(parts))
+
+
+@functools.lru_cache(maxsize=1)
+def _compiled_defaults() -> tuple[re.Pattern | None, dict[str, tuple[str, str]],
+                                  re.Pattern | None, dict[str, str]]:
+    units, terms = load_pronunciations()
+    unit_re = None
+    if units:
+        keys = "|".join(map(re.escape, sorted(units, key=len, reverse=True)))
+        unit_re = re.compile(
+            rf"(?<![A-Za-z0-9_])(-?\d+(?:,\d{{3}})*(?:\.\d+)?)"
+            rf"[ \t\u00a0\u2009\u202f]*({keys})(?![A-Za-z0-9_])"
+        )
+    term_re = _key_pattern(terms) if terms else None
+    return unit_re, units, term_re, terms
+
+
+def _is_one(number: str) -> bool:
+    clean = number.replace(",", "")
+    return "." not in clean and abs(int(clean)) == 1
+
+
+def _roman_sub(match: re.Match) -> str:
+    num = ROMAN_VALUES.get(match.group(1).upper())
+    if num is None:
+        return match.group(0)
+    return f"{num} {match.group(2).lower()}"
+
+
+def _roman_chain_sub(match: re.Match) -> str:
+    parts = re.split(r"[-\u2013]", match.group(1))
+    digits = [ROMAN_VALUES[p] for p in parts]
+    return " ".join(digits) + match.group(2)
+
+
+def _roman_element_sub(match: re.Match) -> str:
+    return f"{ROMAN_VALUES[match.group(1)]} {match.group(2)}"
+
+
+def _normalize_text(text: str) -> str:
+    text = _TILDE_APPROX.sub("approximately ", text)
+    text = _APPROX_SIGN.sub("approximately ", text)
+    text = _ROMAN_WORD.sub(_roman_sub, text)
+    text = _ROMAN_CHAIN.sub(_roman_chain_sub, text)
+    text = _ROMAN_ELEMENT.sub(_roman_element_sub, text)
+    unit_re, units, term_re, terms = _compiled_defaults()
+    if unit_re is not None:
+        def unit_sub(m: re.Match) -> str:
+            number, unit = m.group(1), m.group(2)
+            singular, plural = units[unit]
+            return f"{number} {singular if _is_one(number) else plural}"
+        text = unit_re.sub(unit_sub, text)
+    if term_re is not None:
+        text = term_re.sub(lambda m: terms[m.group(0)], text)
+    return text
+
+
+def spoken(text: str, pronounce: dict[str, str] | None = None) -> str:
+    """Apply pronunciation respellings (audio only; the transcript keeps the original).
+
+    Explicit entries in `pronounce` (from `cast.yml`) always take precedence over the built-in
+    normalization rules and shared `pronunciations.yml` index.
+    """
     if not pronounce:
-        return text
-    keys = "|".join(map(re.escape, sorted(pronounce, key=len, reverse=True)))
-    return re.sub(rf"(?<!\w)({keys})(?!\w)", lambda m: pronounce[m.group(1)], text)
+        return _normalize_text(text)
+    saved: list[str] = []
+
+    def stash(m: re.Match) -> str:
+        key = m.group(0)
+        val = pronounce[key]
+        nxt = text[m.end():m.end() + 1]
+        if key in ("≈", "~") and val and not val[-1].isspace() and nxt.isdigit():
+            val += " "
+        saved.append(val)
+        return f"\x00P{len(saved) - 1}\x00"
+
+    text = _key_pattern(pronounce).sub(stash, text)
+    text = _normalize_text(text)
+    return re.sub(r"\x00P(\d+)\x00", lambda m: saved[int(m.group(1))], text)
 
 
 def chunks(text: str, limit: int = MAX_CHUNK) -> list[str]:
@@ -370,12 +492,13 @@ def kept(source: str, script: Script) -> float:
 
 def cast_print(script: Script, cast: Cast) -> str:
     """Changes only when a voice or pronunciation this chapter uses changes."""
-    spoken = " ".join(t.text for t in script.turns)
+    text = " ".join(t.text for t in script.turns)
     used = {label: [cast.voices[label].voice, cast.voices[label].speed]
             for label in {t.speaker for t in script.turns}}
     says = {k: v for k, v in cast.pronounce.items() if re.search(rf"(?<!\w){re.escape(k)}(?!\w)",
-                                                                spoken)}
-    return sha(json.dumps([cast.engine, cast.model, used, says], sort_keys=True))
+                                                                text)}
+    effective = sha("\n".join(spoken(t.text, cast.pronounce) for t in script.turns))
+    return sha(json.dumps([cast.engine, cast.model, used, says, effective], sort_keys=True))
 
 
 # --- speech ------------------------------------------------------------------------

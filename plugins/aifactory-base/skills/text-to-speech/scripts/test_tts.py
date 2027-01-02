@@ -310,5 +310,80 @@ class PageTest(unittest.TestCase):
         self.assertEqual(tts.problem(self.page, self.audio, cast, out), "the page changed")
 
 
+class SpokenNormalizationTest(unittest.TestCase):
+    @needs_yaml
+    def test_tilde_and_approx_marks(self):
+        self.assertEqual(speech.spoken("It took ~1.3 years."),
+                         "It took approximately 1.3 years.")
+        self.assertEqual(speech.spoken("Gain is ~ 50 and cost is ~$100."),
+                         "Gain is approximately 50 and cost is approximately $100.")
+        self.assertEqual(speech.spoken("Roughly ≈10 or ≈ 2.5."),
+                         "Roughly approximately 10 or approximately 2.5.")
+        # Unix paths are not approximations.
+        self.assertEqual(speech.spoken("See ~/docs."), "See ~/docs.")
+
+    @needs_yaml
+    def test_roman_numeral_compounds(self):
+        self.assertEqual(speech.spoken("III-Nitride lasers"), "3 nitride lasers")
+        self.assertEqual(speech.spoken("III-nitride and III-nitrides"), "3 nitride and 3 nitrides")
+        self.assertEqual(speech.spoken("III-V and II-VI and IV-VI"), "3 5 and 2 6 and 4 6")
+        self.assertEqual(speech.spoken("III-Vs and III-N"), "3 5s and 3 N")
+        self.assertEqual(speech.spoken("Use an I-beam."), "Use an I-beam.")
+
+    @needs_yaml
+    def test_units_after_numbers(self):
+        self.assertEqual(speech.spoken("Emit at 550 nm."), "Emit at 550 nanometers.")
+        self.assertEqual(speech.spoken("Shift of 1 nm vs 1.0 nm."),
+                         "Shift of 1 nanometer vs 1.0 nanometers.")
+        self.assertEqual(speech.spoken("400–550 nm band at ~1.3 mW"),
+                         "400–550 nanometers band at approximately 1.3 milliwatts")
+        self.assertEqual(speech.spoken("550nm, 10 µm, 2.5 GHz, 25 °C, -3.5 dB"),
+                         "550 nanometers, 10 micrometers, 2.5 gigahertz, 25 degrees Celsius, "
+                         "-3.5 decibels")
+        self.assertEqual(speech.spoken("Loss is 10 cm⁻¹."), "Loss is 10 inverse centimeters.")
+
+    @needs_yaml
+    def test_shared_acronym_index_and_case_sensitivity(self):
+        self.assertEqual(speech.spoken("AI said MAIN"), "A I said MAIN")
+        self.assertEqual(speech.spoken("A VCSEL with AlGaN/GaN DBRs"),
+                         "A vix-ell with al-gan/G A N D B Rs")
+        self.assertEqual(speech.spoken("The TTS API outputs PCM."),
+                         "The T T S A P I outputs P C M.")
+
+    @needs_yaml
+    def test_cast_pronounce_overrides_defaults(self):
+        overrides = {
+            "VCSEL": "vixel",
+            "≈": "about",
+            "cm⁻¹": "inverse centimetres",
+            "III-Nitride": "three nitride",
+            "550 nm": "five fifty nanometers",
+        }
+        self.assertEqual(
+            speech.spoken("III-Nitride VCSEL at 550 nm, ≈10 cm⁻¹.", overrides),
+            "three nitride vixel at five fifty nanometers, about 10 inverse centimetres.",
+        )
+
+    @needs_yaml
+    def test_show_spoken_flag_keeps_transcript_unchanged(self):
+        import io
+        from contextlib import redirect_stdout
+
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "optics.md"
+            page.write_text("# Optics\n\nA III-Nitride laser lasts ~1.3 years at 550 nm.\n",
+                            "utf-8")
+            plain_out = io.StringIO()
+            with redirect_stdout(plain_out):
+                tts.main(["--audio", str(Path(tmp) / "audio"), "show", str(page)])
+            self.assertIn("III-Nitride laser lasts ~1.3 years at 550 nm.", plain_out.getvalue())
+
+            spoken_out = io.StringIO()
+            with redirect_stdout(spoken_out):
+                tts.main(["--audio", str(Path(tmp) / "audio"), "show", "--spoken", str(page)])
+            self.assertIn("3 nitride laser lasts approximately 1.3 years at 550 nanometers.",
+                          spoken_out.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
