@@ -152,11 +152,15 @@ def _clean_spoken_markdown(text: str) -> str:
     text = re.sub(r"\\(?:text|mathrm|mathit|mathbf)\{([^{}]*)\}", r"\1", text)
     text = re.sub(r"\\(?:,|;|!|quad)", " ", text)
     text = re.sub(r"\\sim\b", "approximately ", text)
+    text = re.sub(r"\\approx\b", "approximately ", text)
     text = re.sub(r"\\times\b", " times ", text)
+    text = re.sub(r"\\cdot\b", " times ", text)
+    text = re.sub(r"\\pm\b", "plus or minus ", text)
     text = re.sub(r"\\ge\b", "at least ", text)
     text = re.sub(r"\\le\b", "at most ", text)
     text = re.sub(r"\\to\b", " to ", text)
     text = re.sub(r"\\mu\b", "micro", text)
+    text = re.sub(r"\\(lambda|Delta|alpha|beta|gamma|theta|eta|sigma|omega|pi|Omega)\b", r"\1", text)
     text = re.sub(r"\$([^$]+)\$", r"\1", text)
     # Strip remaining HTML tags and Markdown emphasis/list markers
     text = re.sub(r"<[^>]+>", " ", text)
@@ -241,19 +245,123 @@ def coverage_report(sections: list[dict], used_keys: list[str],
     }
 
 
+def _clean_table_cell(cell: str) -> str:
+    """Clean a Markdown table cell for concise HTML display."""
+    text = _clean_spoken_markdown(cell)
+    return html.escape(text)
+
+
+def _parse_index_spec(spec: str, length: int, one_based: bool) -> list[int]:
+    """Parse specs like '1-8' or '0,1,3' into valid 0-based indices."""
+    out: list[int] = []
+    for part in spec.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "-" in part:
+            lo_s, hi_s = part.split("-", 1)
+            lo, hi = int(lo_s), int(hi_s)
+            if one_based:
+                lo, hi = lo - 1, hi - 1
+            out.extend(range(max(0, lo), min(length - 1, hi) + 1))
+        else:
+            idx = int(part) - (1 if one_based else 0)
+            if 0 <= idx < length:
+                out.append(idx)
+    return out
+
+
+def parse_tables(text: str) -> dict[str, dict]:
+    """Extract Markdown tables keyed by caption ('1', '2', '4', '5') or heading ('3A', '3B', '3C')."""
+    lines = text.splitlines()
+    tables: dict[str, dict] = {}
+    last_heading_key = ""
+    i = 0
+    while i < len(lines):
+        hm = re.match(r"^#{1,6}\s+(.+?)\s*$", lines[i])
+        if hm:
+            last_heading_key = _section_key(hm.group(1))
+            i += 1
+            continue
+        s = lines[i].strip()
+        if s.startswith("|") and s.endswith("|"):
+            start = i
+            block: list[str] = []
+            while i < len(lines) and lines[i].strip().startswith("|") and lines[i].strip().endswith("|"):
+                block.append(lines[i].strip())
+                i += 1
+            if len(block) < 2:
+                continue
+            def split_row(r: str) -> list[str]:
+                return [c.strip() for c in r.strip("|").split("|")]
+            header = split_row(block[0])
+            data_start = 2 if re.fullmatch(r"[\s|:\-]+", block[1]) else 1
+            rows = [split_row(r) for r in block[data_start:]]
+            # Look ahead up to 3 lines for a **Table N.** caption
+            key = last_heading_key or str(len(tables) + 1)
+            for j in range(i, min(len(lines), i + 4)):
+                cm = re.match(r"^\*\*Table\s+(\d+[A-Za-z]?)\.\*\*", lines[j].strip())
+                if cm:
+                    key = cm.group(1)
+                    break
+            # Prefer specific heading key like 3A/3B/3C if caption is only generic '3'
+            if last_heading_key and re.fullmatch(r"\d+[A-Za-z]", last_heading_key):
+                key = last_heading_key
+            tables[key.lower()] = {"key": key, "header": header, "rows": rows}
+            # Also store by 1-based position if needed
+            tables.setdefault(f"#{start}", {"key": key, "header": header, "rows": rows})
+            continue
+        i += 1
+    return tables
+
+
+SOURCE_TABLE = re.compile(r'<div\b([^>]*\bdata-source-table="([^"]+)"[^>]*)>\s*</div>', re.S)
+
+
+def _expand_source_tables(body: str, tables: dict[str, dict], slide_num: int) -> str:
+    """Replace <div data-source-table="..."></div> placeholders with HTML tables."""
+    def repl(m: re.Match) -> str:
+        attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', m.group(1)))
+        key = html.unescape(m.group(2)).strip().lower()
+        tbl = tables.get(key)
+        if tbl is None:
+            raise DeckError(f"slide {slide_num}: source table not found: {m.group(2)!r}")
+        header = tbl["header"]
+        rows = tbl["rows"]
+        if attrs.get("data-table-cols"):
+            cols = _parse_index_spec(attrs["data-table-cols"], len(header), one_based=False)
+        else:
+            cols = list(range(len(header)))
+        if attrs.get("data-table-rows"):
+            ridx = _parse_index_spec(attrs["data-table-rows"], len(rows), one_based=True)
+            rows = [rows[idx] for idx in ridx]
+        thead = "".join(f"<th>{_clean_table_cell(header[c])}</th>" for c in cols if c < len(header))
+        tbody = "".join(
+            "<tr>" + "".join(
+                f"<td>{_clean_table_cell(r[c] if c < len(r) else '')}</td>" for c in cols
+            ) + "</tr>"
+            for r in rows
+        )
+        return f'<table class="data-tbl"><thead><tr>{thead}</tr></thead><tbody>{tbody}</tbody></table>'
+    return SOURCE_TABLE.sub(repl, body)
+
+
 def parse(source: str, deck_dir: Path | None = None) -> tuple[dict, list[dict], dict | None]:
     """Return the deck metadata, its slides, and an optional transcript coverage report."""
     source = re.sub(r"<!--.*?-->", "", source, flags=re.S)
     found = re.search(r'<script[^>]*id="deck-meta"[^>]*>(.*?)</script>', source, re.S)
     meta = json.loads(found.group(1)) if found else {}
     transcript_sections: list[dict] = []
+    source_tables: dict[str, dict] = {}
     if meta.get("source"):
         if deck_dir is None:
             raise DeckError("deck-meta 'source' requires a deck_dir")
         src_path = (deck_dir / meta["source"]).resolve()
         if not src_path.is_file():
             raise DeckError(f"missing source transcript: {meta['source']}")
-        transcript_sections = parse_transcript(src_path.read_text("utf-8"))
+        raw_source = src_path.read_text("utf-8")
+        transcript_sections = parse_transcript(raw_source)
+        source_tables = parse_tables(raw_source)
     slides = []
     used_keys: list[str] = []
     for number, (attrs, body) in enumerate(SECTION.findall(source), 1):
@@ -279,12 +387,17 @@ def parse(source: str, deck_dir: Path | None = None) -> tuple[dict, list[dict], 
         say = " ".join(bound_parts).strip()
         if not say and not visual_only:
             raise DeckError(f"slide {number}: no presenter notes (<aside class=\"notes\">)")
+        clean_body = NOTES.sub("", body).strip()
+        if "data-source-table=" in clean_body:
+            if not source_tables:
+                raise DeckError(f"slide {number}: data-source-table requires deck-meta 'source'")
+            clean_body = _expand_source_tables(clean_body, source_tables, number)
         heading = re.search(r"<h[12]\b[^>]*>(.*?)</h[12]>", body, re.S)
         slides.append({
             "cls": attr.get("class", ""),
             "title": attr.get("data-title") or (text_of(heading.group(1)) if heading else ""),
             "hold": float(attr.get("data-hold", 0)),
-            "body": NOTES.sub("", body).strip(),
+            "body": clean_body,
             "say": split_sentences(say) if say else [],
             "visual_only": visual_only,
         })
@@ -462,7 +575,7 @@ def check_slide_markup(slides: list[dict], css: str) -> list[str]:
     known |= {
         "t-title", "t-evidence", "t-close", "t-body", "at", "in",
         "light", "dark", "left", "win", "nums", "hot", "cur", "done",
-        "full", "wide", "xl", "tight", "paper-fig",
+        "full", "wide", "xl", "tight", "paper-fig", "data-tbl",
     }
     warnings = []
     for n, s in enumerate(slides, 1):
@@ -475,6 +588,80 @@ def check_slide_markup(slides: list[dict], css: str) -> list[str]:
         if unknown:
             warnings.append(f"slide {n}: undefined CSS class(es) {', '.join(unknown)}")
     return warnings
+
+
+def check_reference_coverage(slides: list[dict]) -> list[str]:
+    """Warn when narration mentions Table N or Figure N without a table/figure nearby."""
+    warnings = []
+    def has_visual(idx: int, tag_re: str) -> bool:
+        if 0 <= idx < len(slides):
+            return bool(re.search(tag_re, slides[idx]["body"], re.I))
+        return False
+    for idx, s in enumerate(slides):
+        text = " ".join(s["say"])
+        if not text:
+            continue
+        # Look at this slide and any immediately adjacent visual-only slides
+        neighbors = [idx]
+        j = idx - 1
+        while j >= 0 and slides[j].get("visual_only"):
+            neighbors.append(j)
+            j -= 1
+        j = idx + 1
+        while j < len(slides) and slides[j].get("visual_only"):
+            neighbors.append(j)
+            j += 1
+        tables_mentioned = sorted(set(re.findall(r"\bTable\s+(\d+[A-Za-z]?)\b", text)))
+        if tables_mentioned and not any(has_visual(k, r"<table\b") for k in neighbors):
+            warnings.append(
+                f"slide {idx + 1}: narration references Table {', '.join(tables_mentioned)} "
+                "but no <table> appears on this slide or adjacent visual-only slides"
+            )
+        figs_mentioned = sorted(set(re.findall(r"\b(?:Figure|Fig\.)\s+(\d+[A-Za-z]?)\b", text)))
+        if figs_mentioned and not any(has_visual(k, r"<(?:img|svg)\b") for k in neighbors):
+            warnings.append(
+                f"slide {idx + 1}: narration references Figure {', '.join(figs_mentioned)} "
+                "but no <img>/<svg> appears on this slide or adjacent visual-only slides"
+            )
+    return warnings
+
+
+def _is_theme_aware_svg(path: Path) -> bool:
+    if path.suffix.lower() != ".svg":
+        return False
+    try:
+        head = path.read_text("utf-8")[:6000]
+    except OSError:
+        return False
+    return "var(--" in head or ".dark " in head
+
+
+def _inline_theme_svg(path: Path) -> str:
+    """Inline a theme-aware SVG so parent document dark/light theme selectors apply."""
+    svg = path.read_text("utf-8")
+    svg = re.sub(r"^\s*<\?xml[^>]*\?>\s*", "", svg)
+    # Rewrite `.dark svg.paper-fig` so it responds to both `.dark` and `data-report-theme=dark`
+    svg = re.sub(
+        r"\.dark\s+svg\.([\w-]+)\s*\{",
+        r".dark svg.\1, :root[data-report-theme=dark] svg.\1 {",
+        svg,
+    )
+    svg = re.sub(
+        r"\.dark\s+svg\s*\{",
+        r".dark svg, :root[data-report-theme=dark] svg {",
+        svg,
+    )
+    # Ensure responsive fit inside 1280x720 stage
+    svg = re.sub(
+        r'(<svg\b[^>]*?)\s+style="[^"]*"',
+        r'\1 style="display:block;width:100%;max-height:520px;height:auto;background:var(--fig-bg,transparent);"',
+        svg,
+        count=1,
+    )
+    return svg
+
+
+IMG_TAG = re.compile(r'<img\b([^>]*\bsrc="((?:media/|\.\./)[^"]+\.svg)"[^>]*)>', re.I)
 
 
 def _print_coverage(report: dict) -> None:
@@ -523,8 +710,22 @@ def build(deck_dir: Path, style: str | None = None, out: Path | None = None,
     if missing:
         print(f"warning: slides {missing} are not narrated; run narrate.py", file=sys.stderr)
 
+    # Inline theme-aware SVGs so parent light/dark mode selectors apply live
+    def inline_repl(m: re.Match) -> str:
+        ref = m.group(2)
+        path = (deck_dir / ref).resolve()
+        allowed = path.is_relative_to(deck_dir) if ref.startswith("media/") else (not root or path.is_relative_to(root))
+        if path.is_file() and allowed and _is_theme_aware_svg(path):
+            return _inline_theme_svg(path)
+        return m.group(0)
+
+    for slide in slides:
+        slide["body"] = IMG_TAG.sub(inline_repl, slide["body"])
+
     deck_css = (ASSETS / "engine/deck.css").read_text("utf-8")
     for w in check_slide_markup(slides, deck_css):
+        print(f"warning: {w}", file=sys.stderr)
+    for w in check_reference_coverage(slides):
         print(f"warning: {w}", file=sys.stderr)
 
     wanted = {ref for s in slides for _, ref in MEDIA.findall(s["body"])}

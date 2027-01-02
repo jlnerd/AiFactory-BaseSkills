@@ -290,6 +290,56 @@ class DetailedModeTest(unittest.TestCase):
         self.assertIn('setPseudoFs(true)', out_html)
         self.assertIn('webkitRequestFullscreen', out_html)
 
+    def test_source_table_injection_and_reference_qa(self):
+        (self.paper_dir / "readout.md").write_text(
+            "# Demo Paper\n\n"
+            "## 1. Results\n\n"
+            "See Table 1 for metrics and $t = \\lambda / (4n)$.\n\n"
+            "| Name | Val | Extra |\n"
+            "| --- | --- | --- |\n"
+            "| A | 1 | skip |\n"
+            "| B | 2 | skip |\n"
+            "| C | 3 | skip |\n\n"
+            "**Table 1.** Summary metrics.\n"
+        )
+        deck_html = (
+            '<script type="application/json" id="deck-meta">'
+            '{"mode": "detailed", "source": "../../papers/demo/paper/readout.md"}</script>\n'
+            '<section data-source-section="1"><h2>Results</h2></section>\n'
+            '<section data-visual-only="true" data-hold="8"><h2>Table 1</h2>'
+            '<div data-source-table="1" data-table-rows="1-2" data-table-cols="0,1"></div></section>\n'
+        )
+        (self.deck / "deck.html").write_text(deck_html)
+        _, slides, _ = build.parse(deck_html, deck_dir=self.deck)
+        self.assertIn("lambda / (4n)", " ".join(slides[0]["say"]))
+        self.assertNotIn("\\lambda", " ".join(slides[0]["say"]))
+        self.assertIn('<table class="data-tbl">', slides[1]["body"])
+        self.assertIn("<td>A</td><td>1</td>", slides[1]["body"])
+        self.assertIn("<td>B</td><td>2</td>", slides[1]["body"])
+        self.assertNotIn("<td>C</td>", slides[1]["body"])
+        self.assertNotIn("skip", slides[1]["body"])
+        self.assertEqual(build.check_reference_coverage(slides), [])
+        # Removing the visual-only table slide should trigger a QA warning
+        self.assertEqual(len(build.check_reference_coverage(slides[:1])), 1)
+
+    def test_theme_aware_svg_is_inlined_with_dark_selector(self):
+        svg_path = self.paper_dir / "figures/themed.svg"
+        svg_path.write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" class="paper-fig" viewBox="0 0 100 50" '
+            'style="width:100%;"><style>.dark svg.paper-fig { --fig-bg: #000; }</style>'
+            '<rect width="100" height="50" fill="var(--fig-bg,#fff)"/></svg>'
+        )
+        deck_html = (
+            '<section><h2>Fig</h2>'
+            '<img src="../../papers/demo/paper/figures/themed.svg" alt="themed">'
+            '<aside class="notes">Figure 1.</aside></section>'
+        )
+        (self.deck / "deck.html").write_text(deck_html)
+        with contextlib.redirect_stderr(io.StringIO()):
+            out_html = build.build(self.deck, paper=True).read_text()
+        self.assertIn(":root[data-report-theme=dark] svg.paper-fig", out_html)
+        self.assertNotIn('figures/themed.svg', out_html)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -46,5 +46,11 @@
   `sub`, or `meta`). `build.py` checks slide markup against `deck.css` and warns on unknown classes.
 - Before binding any external SVG figure, read its `aria-label` or title to confirm it matches the
   slide section, and place the `<img>` directly inside `<section>` (not inside an unstyled wrapper).
+  `build.py` automatically inlines local theme-aware SVGs (`var(--` / `.dark `) so they follow light
+  and dark mode live.
+- Include tables referenced in narration using `<div data-source-table="2"></div>` (pulls directly
+  from `deck-meta.source` with optional `data-table-rows="1-8"` and `data-table-cols="0,1,2,3"`).
+  `build.py` warns if narration references `Table N` or `Figure N` without a matching table/figure
+  on that slide or an adjacent `data-visual-only="true"` slide.
 
 Complete decks to read: [references/examples/](examples/).
