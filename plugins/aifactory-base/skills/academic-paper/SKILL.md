@@ -8,7 +8,8 @@ disable-model-invocation: true
 # Academic paper
 
 This skill is [`wayfinder`](../wayfinder/SKILL.md) with a paper as the
-destination. **Read wayfinder's SKILL.md first and follow all of it**: the map,
+destination. (If the destination or research question isn't clear yet, start with
+[`refine-ideas`](../refine-ideas/SKILL.md).) **Read wayfinder's SKILL.md first and follow all of it**: the map,
 ticket types, delegation, the go gate, one implement ticket at a time, and the QA
 loop. This file only adds to it or, where it says so, replaces a step. Also use
 [`experiment-report`](../experiment-report/SKILL.md) for every experiment and

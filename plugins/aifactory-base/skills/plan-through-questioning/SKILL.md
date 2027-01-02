@@ -6,7 +6,7 @@ description: Plan through relentless questioning. Interviews the user about a pl
 <!-- Adapted from the `grilling` and `grill-me` skills in https://github.com/mattpocock/skills
      (MIT, Copyright (c) 2026 Matt Pocock). See ../../NOTICE.md. -->
 
-Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it. The user may start with only a loose idea; the session exists to produce the plan, so don't wait for a worked-out one.
+Interview the user relentlessly until you reach a shared understanding. (If the destination isn't clear yet and needs research, prototypes, and multi-round synthesis before committing, start with [`refine-ideas`](../refine-ideas/SKILL.md).) Map this as a **design tree**: every decision branches into the decisions that hang off it. The user may start with only a loose idea; the session exists to produce the plan, so don't wait for a worked-out one.
 
 Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the frontier in one round, then wait for the user's answers before the next round.
 

@@ -2,7 +2,7 @@
 export const groups = [
   {
     text: 'Planning',
-    skills: ['new-work', 'plan-through-questioning', 'big-plan'],
+    skills: ['new-work', 'refine-ideas', 'plan-through-questioning', 'big-plan'],
   },
   {
     text: 'Delivery',
