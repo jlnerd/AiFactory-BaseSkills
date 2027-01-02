@@ -449,7 +449,7 @@ def render(meta: dict, slides: list[dict], template: dict, audio: list[dict | No
 <body><main><div class="deckbox arc-{arc} {head}" aria-label="{title}">
 <div class="stagewrap"><div class="stage">{sections}</div><div class="cc" hidden></div></div>
 <div class="prog">{buttons}</div>
-<div class="bar"><button class="play">Play</button><button class="prev" aria-label="Previous slide">‹</button><span class="num"></span><button class="next" aria-label="Next slide">›</button><span class="sp"></span><button class="ccb" aria-pressed="false">Captions</button><button class="nb" aria-pressed="true">Notes</button>{toggle}<button class="fs">Full screen</button></div>
+<div class="bar"><button class="play">Play</button><button class="prev" aria-label="Previous slide">‹</button><span class="num"></span><button class="next" aria-label="Next slide">›</button><select class="spd" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><span class="sp"></span><button class="ccb" aria-pressed="false">Captions</button><button class="nb" aria-pressed="true">Notes</button>{toggle}<button class="fs">Full screen</button></div>
 <div class="notes"><b>Presenter notes</b><p></p></div></div></main>
 <script type="application/json" id="deck-data">{payload}</script>
 <script>{player}</script></body></html>

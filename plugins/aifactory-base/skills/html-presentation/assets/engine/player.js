@@ -3,6 +3,9 @@ const DATA = JSON.parse(document.getElementById('deck-data').textContent);
 const $ = s => document.querySelector(s), S = [...document.querySelectorAll('.s')], audio = new Audio();
 const segs = [...document.querySelectorAll('.prog button')], narrated = DATA.slides.every(s => s.audio);
 let i = 0, playing = false, paused = false, ended = false, token = 0, cueNo = -1, vstate = 'none', vt = 0, quiet = 0;
+let speed = 1;
+try { const saved = parseFloat(localStorage.getItem('deck-speed')); if (saved > 0) speed = saved; } catch {}
+const applySpeed = () => { audio.preservesPitch = true; audio.playbackRate = speed; };
 const vid = () => S[i].querySelector('video');
 function fit() {
   const w = $('.stagewrap');
@@ -32,13 +35,13 @@ function pause() { playing = false; paused = true; token++; audio.pause(); vid()
 function play() {
   if (!narrated) return;
   playing = true;
-  if (paused) { paused = false; label(); audio.play().catch(pause); if (vstate === 'run') vid().play(); return loop(); }
+  if (paused) { paused = false; label(); applySpeed(); audio.play().catch(pause); if (vstate === 'run') vid().play(); return loop(); }
   if (ended) { ended = false; i = 0; show(); }
   label(); start();
 }
 function start() {
   const v = vid();
-  audio.src = DATA.slides[i].audio; vstate = v ? 'wait' : 'none'; quiet = 0;
+  audio.src = DATA.slides[i].audio; applySpeed(); vstate = v ? 'wait' : 'none'; quiet = 0;
   if (v) { v.currentTime = 0; v.onended = v.onerror = () => vstate = 'done'; }
   audio.play().catch(pause);
   loop();
@@ -68,6 +71,13 @@ function loop() {
   requestAnimationFrame(step);
 }
 const toggle = (btn, el) => { const h = $(el).hidden = !$(el).hidden; $(btn).setAttribute('aria-pressed', !h); };
+const spd = $('.spd');
+if (spd) {
+  if ([...spd.options].some(o => +o.value === speed)) spd.value = String(speed);
+  else speed = +spd.value || 1;
+  spd.disabled = !narrated;
+  spd.onchange = () => { speed = +spd.value || 1; applySpeed(); try { localStorage.setItem('deck-speed', String(speed)); } catch {} };
+}
 $('.play').onclick = () => playing ? pause() : play();
 if (!narrated) { $('.play').disabled = true; $('.play').textContent = 'Not narrated'; }
 $('.prev').onclick = () => go(i - 1); $('.next').onclick = () => go(i + 1);
@@ -78,7 +88,7 @@ addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(i + 1); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(i - 1); }
-  else if (e.key === ' ' && !e.target.closest('button,a')) { e.preventDefault(); $('.play').click(); }
+  else if (e.key === ' ' && !e.target.closest('button,a,select')) { e.preventDefault(); $('.play').click(); }
   else if (e.key === 'n') $('.nb').click();
   else if (e.key === 'c') $('.ccb').click();
 });
